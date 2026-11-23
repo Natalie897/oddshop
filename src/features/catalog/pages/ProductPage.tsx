@@ -1,3 +1,4 @@
+import { useLanguage, productName } from '../../../i18n/LanguageContext'
 import { assetUrl } from '../../../utils/assetUrl'
 
 import { useState } from 'react'
@@ -12,6 +13,7 @@ interface ProductPageProps {
 }
 
 export function ProductPage({ product, onBack }: ProductPageProps) {
+  const { language, t } = useLanguage()
   const navigate = useNavigate()
 
   const [selectedSize, setSelectedSize] = useState<string | null>(null)
@@ -39,7 +41,7 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
 
   const formattedPrice =
     product.price === null
-      ? 'PRICE TBC'
+      ? t('PRICE TBC', 'ЦЕНА УТОЧНЯЕТСЯ')
       : `${product.price.toLocaleString('ru-RU')} ₽`
 
   function toggleSection(section: string) {
@@ -78,13 +80,13 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
 
   const imageSection = (
     <section
-      aria-label={`${product.name} image`}
+      aria-label={`${productName(product, language)} image`}
       className="relative flex min-h-[340px] items-center justify-center overflow-hidden sm:min-h-[440px] lg:min-h-[520px]"
     >
       <img
         key={product.id}
         src={detailImage}
-        alt={product.name}
+        alt={productName(product, language)}
         className="relative h-auto w-full max-w-[470px] object-contain px-2 sm:w-[90%] sm:px-0"
         style={{
           filter: [
@@ -104,7 +106,7 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
       {/* PRODUCT NAME ON MOBILE */}
       <div className="mb-6 lg:hidden">
         <h1 className="text-[24px] font-bold uppercase leading-tight">
-          {product.name}
+          {productName(product, language)}
         </h1>
       </div>
 
@@ -116,7 +118,7 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
       {/* SINGLE SIZE */}
       {sizes.length === 1 && (
         <p className="mt-5 text-[14px] font-bold uppercase">
-          SIZE: {sizes[0]}
+          {t("SIZE:", "РАЗМЕР:")} {sizes[0] === "ONE SIZE" ? t("ONE SIZE", "ЕДИНЫЙ") : sizes[0]}
         </p>
       )}
 
@@ -124,7 +126,7 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
       {requiresSize && (
         <div className="mt-7">
           <p className="mb-3 text-[14px] font-bold uppercase">
-            SELECT SIZE
+            {t("SELECT SIZE", "ВЫБЕРИТЕ РАЗМЕР")}
           </p>
 
           <div className="flex flex-wrap gap-2">
@@ -156,7 +158,7 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
           disabled={!canAddToBag}
           className="min-h-[52px] w-full cursor-pointer bg-white px-5 py-4 text-[17px] font-bold uppercase text-black transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {addedToBag ? 'ADDED TO BAG ✓' : 'ADD TO BAG'}
+          {addedToBag ? t('ADDED TO BAG ✓', 'ДОБАВЛЕНО ✓') : t('ADD TO BAG', 'В КОРЗИНУ')}
         </button>
 
         <button
@@ -165,14 +167,14 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
           disabled={!canAddToBag}
           className="min-h-[52px] w-full cursor-pointer border border-white bg-black px-5 py-4 text-[17px] font-bold uppercase text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
         >
-          BUY NOW
+          {t("BUY NOW", "КУПИТЬ СЕЙЧАС")}
         </button>
       </div>
 
       <p className="mt-5 text-center text-[12px] font-bold uppercase tracking-wide text-neutral-400">
         {product.price === null
-          ? 'PRICE WILL BE CONFIRMED BEFORE LAUNCH'
-          : 'BUY NOW OPENS YOUR SHOPPING BAG'}
+          ? t('PRICE WILL BE CONFIRMED BEFORE LAUNCH', 'ЦЕНА БУДЕТ ПОДТВЕРЖДЕНА ПЕРЕД СТАРТОМ ПРОДАЖ')
+          : t('BUY NOW OPENS YOUR SHOPPING BAG', 'КНОПКА ОТКРЫВАЕТ КОРЗИНУ')}
       </p>
     </section>
   )
@@ -181,47 +183,42 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
     <section className="font-['Barlow_Condensed']">
       {/* PRODUCT NAME ON DESKTOP */}
       <h1 className="hidden text-[22px] font-bold uppercase leading-tight lg:block">
-        {product.name}
+        {productName(product, language)}
       </h1>
 
       <div className="lg:mt-11">
         <p className="text-[17px] font-bold uppercase leading-tight">
-          A PIECE FOR MOVEMENT.
-          <br />
-          FOR THE CLASS, FOR THE STREET,
-          <br />
-          FOR EVERYWHERE BETWEEN.
+{t("A PIECE FOR MOVEMENT. FOR THE CLASS, FOR THE STREET, FOR EVERYWHERE BETWEEN.", "ВЕЩИ ДЛЯ ДВИЖЕНИЯ. ДЛЯ ЗАЛА, ДЛЯ УЛИЦЫ И ВСЕГО МЕЖДУ НИМИ.")}
         </p>
 
         <p className="mt-6 max-w-[440px] text-[14px] leading-relaxed text-neutral-300 lg:mt-9">
-          {product.description ??
-            'Designed for the ODD community. Product details and measurements will be added after the final shoot.'}
+          {language === 'ru' ? 'Создано для сообщества ODD. Подробности и размеры товара будут добавлены после финальной съёмки.' : (product.description ?? 'Designed for the ODD community. Product details and measurements will be added after the final shoot.') }
         </p>
       </div>
 
       {/* DETAILS / CARE */}
       <div className="mt-9 lg:mt-12">
         <h2 className="mb-3 text-[15px] font-bold uppercase">
-          DETAILS / CARE
+          {t("DETAILS / CARE", "ОПИСАНИЕ / УХОД")}
         </h2>
 
         <ul className="list-disc space-y-1 pl-5 text-[13px] uppercase leading-relaxed">
           {isTshirt ? (
             <>
-              <li>COTTON T-SHIRT</li>
-              <li>PRINTED GRAPHIC</li>
-              <li>SIZE GUIDE TO FOLLOW</li>
+              <li>{t("COTTON T-SHIRT", "ХЛОПКОВАЯ ФУТБОЛКА")}</li>
+              <li>{t("PRINTED GRAPHIC", "ПРИНТ")}</li>
+              <li>{t("SIZE GUIDE TO FOLLOW", "ТАБЛИЦА РАЗМЕРОВ БУДЕТ ДОБАВЛЕНА")}</li>
             </>
           ) : isCap ? (
             <>
-              <li>ODD CAP</li>
-              <li>ONE SIZE</li>
-              <li>CARE INSTRUCTIONS TO FOLLOW</li>
+              <li>{t("ODD CAP", "КЕПКА ODD")}</li>
+              <li>{t("ONE SIZE", "ЕДИНЫЙ РАЗМЕР")}</li>
+              <li>{t("CARE INSTRUCTIONS TO FOLLOW", "РЕКОМЕНДАЦИИ ПО УХОДУ БУДУТ ДОБАВЛЕНЫ")}</li>
             </>
           ) : (
             <>
-              <li>ODD CLOTHES MERCH</li>
-              <li>PRODUCT DETAILS TO FOLLOW</li>
+              <li>{t("ODD CLOTHES MERCH", "МЕРЧ ODD CLOTHES")}</li>
+              <li>{t("PRODUCT DETAILS TO FOLLOW", "ОПИСАНИЕ БУДЕТ ДОБАВЛЕНО")}</li>
               <li>CARE INSTRUCTIONS TO FOLLOW</li>
             </>
           )}
@@ -235,13 +232,12 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
       <div className="border-t border-neutral-600">
         <AnimatedAccordion
           variant="product"
-          title="SHIPPING + RETURNS"
+          title={t("SHIPPING + RETURNS", "ДОСТАВКА И ВОЗВРАТ")}
           open={openSection === 'shipping'}
           onToggle={() => toggleSection('shipping')}
         >
           <p>
-            Delivery options, shipping costs and return
-            conditions will be confirmed before checkout opens.
+{t("Delivery options, shipping costs and return conditions will be confirmed before checkout opens.", "Способы доставки, её стоимость и условия возврата будут уточнены до запуска оформления заказов.")}
           </p>
 
           <Link
@@ -249,18 +245,18 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
             className="mt-4 inline-block font-bold uppercase text-white underline underline-offset-4 transition-colors hover:text-neutral-400"
             onClick={() => window.scrollTo(0, 0)}
           >
-            VIEW SHIPPING & RETURNS →
+            {t("VIEW SHIPPING & RETURNS →", "ДОСТАВКА И ВОЗВРАТ →")}
           </Link>
         </AnimatedAccordion>
 
         <AnimatedAccordion
           variant="product"
-          title="SIZE GUIDE"
+          title={t("SIZE GUIDE", "ТАБЛИЦА РАЗМЕРОВ")}
           open={openSection === 'size'}
           onToggle={() => toggleSection('size')}
         >
           <p>
-            Size measurements will be added before launch.
+{t("Size measurements will be added before launch.", "Точные замеры появятся перед запуском продаж.")}
           </p>
         </AnimatedAccordion>
       </div>
@@ -276,7 +272,7 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
           onClick={handleBack}
           className="cursor-pointer font-['Barlow_Condensed'] text-xs uppercase text-neutral-400 transition-colors hover:text-white"
         >
-          ← BACK TO SHOP
+          {t("← BACK TO SHOP", "← В КАТАЛОГ")}
         </button>
 
         {/* MOBILE AND TABLET */}

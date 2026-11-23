@@ -60,3 +60,79 @@ body,
   min-height: 100vh;
   min-height: 100dvh;
 }
+
+
+/* ODD Cyrillic font fix START */
+/* Keep original Barlow Condensed for English.
+   Use Roboto Condensed only for Cyrillic letters. */
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-400-normal.woff2') format('woff2');
+  unicode-range: U+0400-052F, U+2116;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-500-normal.woff2') format('woff2');
+  unicode-range: U+0400-052F, U+2116;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-600-normal.woff2') format('woff2');
+  unicode-range: U+0400-052F, U+2116;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-700-normal.woff2') format('woff2');
+  unicode-range: U+0400-052F, U+2116;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-800-normal.woff2') format('woff2');
+  unicode-range: U+0400-052F, U+2116;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-900-normal.woff2') format('woff2');
+  unicode-range: U+0400-052F, U+2116;
+}
+/* ODD Cyrillic font fix END */
+
+/* ODD — Russian text proportions */
+html[lang="ru"] {
+  font-size: 95%;
+}
+
+html[lang="ru"] h1,
+html[lang="ru"] h2,
+html[lang="ru"] h3,
+html[lang="ru"] button,
+html[lang="ru"] a,
+html[lang="ru"] p,
+html[lang="ru"] label,
+html[lang="ru"] span {
+  font-stretch: condensed;
+  letter-spacing: -0.035em;
+}

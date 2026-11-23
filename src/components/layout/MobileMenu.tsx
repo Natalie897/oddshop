@@ -1,4 +1,5 @@
 
+import { useLanguage, productName } from '../../i18n/LanguageContext'
 import { useEffect, useRef, useState } from 'react'
 import { Search, X, ArrowUpRight } from 'lucide-react'
 import type { Product } from '../../types/product'
@@ -42,6 +43,7 @@ export default function MobileMenu({
   onNavigate,
   onProductSelect,
 }: MobileMenuProps) {
+  const { language, t } = useLanguage()
   const [search, setSearch] = useState('')
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLElement>(null)
@@ -114,7 +116,7 @@ export default function MobileMenu({
 
   const searchResults = query
     ? products.filter((product) =>
-        `${product.name} ${product.category ?? ''} ${product.sku ?? ''}`
+        `${productName(product, language)} ${product.category ?? ''} ${product.sku ?? ''}`
           .toLowerCase()
           .includes(query)
       )
@@ -153,14 +155,14 @@ export default function MobileMenu({
         {/* MENU HEADER */}
         <div className="flex shrink-0 items-center justify-between border-b border-neutral-800 px-6 py-6">
           <span className="font-['Barlow_Condensed'] text-xl font-black uppercase tracking-wide">
-            ODD / MENU
+            {t("ODD / MENU", "ODD / МЕНЮ")}
           </span>
 
           <button
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Close menu"
+            aria-label={t("Close menu", "Закрыть меню")}
             className="flex h-11 w-11 items-center justify-center transition-opacity hover:opacity-50"
           >
             <X size={30} strokeWidth={1.5} />
@@ -177,7 +179,7 @@ export default function MobileMenu({
               htmlFor="odd-mobile-search"
               className="sr-only"
             >
-              Search ODD products
+              {t("Search ODD products", "Поиск товаров ODD")}
             </label>
 
             <input
@@ -185,7 +187,7 @@ export default function MobileMenu({
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="SEARCH PRODUCTS..."
+              placeholder={t("SEARCH PRODUCTS...", "ПОИСК ТОВАРОВ...")}
               className="min-w-0 w-full bg-transparent font-['Barlow_Condensed'] text-base font-bold uppercase text-white outline-none placeholder:text-neutral-500"
             />
           </div>
@@ -194,12 +196,12 @@ export default function MobileMenu({
           {query && (
             <section className="mt-6 border-b border-neutral-700 pb-6">
               <p className="mb-4 font-['Barlow_Condensed'] text-xs font-bold uppercase text-neutral-400">
-                SEARCH RESULTS
+                {t("SEARCH RESULTS", "РЕЗУЛЬТАТЫ ПОИСКА")}
               </p>
 
               {searchResults.length === 0 ? (
                 <p className="text-sm text-neutral-400">
-                  NO PRODUCTS FOUND
+                  {t("NO PRODUCTS FOUND", "ТОВАРЫ НЕ НАЙДЕНЫ")}
                 </p>
               ) : (
                 <div className="space-y-4">
@@ -210,7 +212,7 @@ export default function MobileMenu({
                       onClick={() => selectProduct(product)}
                       className="block w-full text-left font-['Barlow_Condensed'] text-lg font-bold uppercase transition-opacity hover:opacity-50"
                     >
-                      {product.name}
+                      {productName(product, language)}
                     </button>
                   ))}
                 </div>
@@ -223,12 +225,12 @@ export default function MobileMenu({
             <div className="flex flex-col gap-5">
               {shopSections.map((section) => (
                 <button
-                  key={section}
+                  key={({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'КАМПАНИИ'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
                   type="button"
                   onClick={() => selectSection(section)}
                   className="w-full text-left font-['Barlow_Condensed'] text-[32px] font-black uppercase leading-none tracking-tight transition-opacity hover:opacity-50"
                 >
-                  {section}
+                  {({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'КАМПАНИИ'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
                 </button>
               ))}
             </div>
@@ -242,12 +244,12 @@ export default function MobileMenu({
             <div className="flex flex-col gap-5">
               {infoSections.map((section) => (
                 <button
-                  key={section}
+                  key={({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'КАМПАНИИ'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
                   type="button"
                   onClick={() => selectSection(section)}
                   className="w-full text-left font-['Barlow_Condensed'] text-[19px] font-bold uppercase transition-opacity hover:opacity-50"
                 >
-                  {section}
+                  {({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'КАМПАНИИ'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
                 </button>
               ))}
             </div>

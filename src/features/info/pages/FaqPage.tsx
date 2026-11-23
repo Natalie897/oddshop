@@ -1,3 +1,4 @@
+import { useLanguage } from '../../../i18n/LanguageContext'
 import AnimatedAccordion from '../../../components/ui/AnimatedAccordion'
 
 const questions = [
@@ -33,7 +34,17 @@ const questions = [
   },
 ]
 
+const ruQuestions = [
+  ['КАК ВЫБРАТЬ РАЗМЕР?', 'Для футболок выберите размер в карточке товара. Кепки представлены в едином размере.'],
+  ['ГДЕ ПОСМОТРЕТЬ ЦЕНЫ?', 'Актуальные цены указаны в каталоге и на страницах товаров.'],
+  ['МОЖНО ЛИ ИЗМЕНИТЬ КОРЗИНУ?', 'Да. Количество товаров можно изменить или удалить товар из корзины.'],
+  ['КАК ОФОРМИТЬ ЗАКАЗ?', 'Мы готовим оформление через Telegram. Заказы станут доступны после подключения процесса оформления.'],
+  ['СКОЛЬКО СТОИТ ДОСТАВКА?', 'Способы и стоимость доставки будут объявлены до запуска продаж.'],
+  ['МОЖНО ЛИ ВЕРНУТЬ ТОВАР?', 'Условия возврата и обмена появятся в разделе «Доставка и возврат» до запуска заказов.'],
+]
+
 export default function FaqPage() {
+  const { language, t } = useLanguage()
   return (
     <main className="min-h-screen bg-black text-white">
       <div className="mx-auto max-w-4xl px-5 py-14 md:px-9 md:py-20">
@@ -42,17 +53,17 @@ export default function FaqPage() {
         </h1>
 
         <p className="mt-5 text-sm uppercase text-neutral-500">
-          FREQUENTLY ASKED QUESTIONS
+          {t("FREQUENTLY ASKED QUESTIONS", "ЧАСТЫЕ ВОПРОСЫ")}
         </p>
 
         <div className="mt-14 border-t border-neutral-600">
-            {questions.map((item) => (
+            {questions.map((item, index) => (
                 <AnimatedAccordion
                 key={item.question}
-                title={item.question}
+                title={language === "ru" ? ruQuestions[index][0] : item.question}
                 >
                 <p className="max-w-2xl">
-                    {item.answer}
+                    {language === "ru" ? ruQuestions[index][1] : item.answer}
                 </p>
                 </AnimatedAccordion>
             ))}

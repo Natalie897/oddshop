@@ -1,59 +1,16 @@
+import { useLanguage } from '../../../i18n/LanguageContext'
+
 export default function ShippingReturnsPage() {
-  return (
-    <main className="min-h-screen bg-black text-white">
-      <div className="mx-auto max-w-4xl px-5 py-14 md:px-9 md:py-20">
-        <h1 className="font-['Barlow_Condensed'] text-5xl font-black uppercase md:text-7xl">
-          SHIPPING & RETURNS.
-        </h1>
-
-        <p className="mt-5 text-sm uppercase text-neutral-500">
-          EVERYTHING YOU NEED TO KNOW ABOUT YOUR ORDER.
-        </p>
-
-        <div className="mt-14 space-y-12">
-          <section className="border-t border-black pt-6">
-            <h2 className="text-2xl font-bold uppercase">
-              01 / SHIPPING
-            </h2>
-            <p className="mt-4 text-sm leading-7 text-neutral-700">
-              Delivery options, available regions, estimated
-              delivery times and shipping costs will be
-              confirmed before checkout becomes available.
-            </p>
-          </section>
-
-          <section className="border-t border-black pt-6">
-            <h2 className="text-2xl font-bold uppercase">
-              02 / ORDER TRACKING
-            </h2>
-            <p className="mt-4 text-sm leading-7 text-neutral-700">
-              Order tracking instructions will be provided
-              when the delivery process is finalized.
-            </p>
-          </section>
-
-          <section className="border-t border-black pt-6">
-            <h2 className="text-2xl font-bold uppercase">
-              03 / RETURNS & EXCHANGES
-            </h2>
-            <p className="mt-4 text-sm leading-7 text-neutral-700">
-              Return and exchange conditions, including
-              eligible items, deadlines and the return
-              procedure, will be published before launch.
-            </p>
-          </section>
-
-          <section className="border-t border-black pt-6">
-            <h2 className="text-2xl font-bold uppercase">
-              04 / NEED HELP?
-            </h2>
-            <p className="mt-4 text-sm leading-7 text-neutral-700">
-              Official support contact details will be
-              available here before orders open.
-            </p>
-          </section>
-        </div>
-      </div>
-    </main>
-  )
+  const { t } = useLanguage()
+  const sections = [
+    [t('01 / SHIPPING', '01 / ДОСТАВКА'), t('Delivery methods, available regions, estimated delivery times and shipping costs will be confirmed before checkout becomes available.', 'Способы доставки, регионы, сроки и стоимость будут опубликованы до запуска оформления заказов.')],
+    [t('02 / TRACKING', '02 / ОТСЛЕЖИВАНИЕ'), t('Tracking information will be provided when order processing launches.', 'Информация об отслеживании появится после запуска обработки заказов.')],
+    [t('03 / RETURNS & EXCHANGES', '03 / ВОЗВРАТ И ОБМЕН'), t('The procedure and the applicable statutory rights for returns and exchanges will be explained before orders are accepted.', 'Порядок возврата и обмена с учётом законных прав потребителей будет опубликован до начала приёма заказов.')],
+    [t('04 / SUPPORT', '04 / ПОДДЕРЖКА'), t('Official seller and support contact details will be published before checkout opens.', 'Реквизиты продавца и контакты поддержки будут опубликованы до запуска заказов.')],
+  ]
+  return <main className="min-h-screen bg-black text-white"><div className="mx-auto max-w-4xl px-5 py-14 md:px-9 md:py-20">
+    <h1 className="font-['Barlow_Condensed'] text-5xl font-black uppercase md:text-7xl">{t('SHIPPING & RETURNS.', 'ДОСТАВКА И ВОЗВРАТ.')}</h1>
+    <p className="mt-5 text-sm uppercase text-neutral-400">{t('ORDERING IS NOT YET AVAILABLE.', 'ОФОРМЛЕНИЕ ЗАКАЗОВ ПОКА НЕ ДОСТУПНО.')}</p>
+    <div className="mt-14 space-y-12">{sections.map(([heading, body]) => <section key={heading} className="border-t border-neutral-700 pt-6"><h2 className="text-2xl font-bold uppercase">{heading}</h2><p className="mt-4 text-sm leading-7 text-neutral-300">{body}</p></section>)}</div>
+  </div></main>
 }

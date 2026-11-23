@@ -1,4 +1,5 @@
 
+import { useLanguage } from '../../../i18n/LanguageContext'
 import { useState } from 'react'
 import { Filter, Search, X } from 'lucide-react'
 import { ProductCard } from '../components/ProductCard'
@@ -37,6 +38,7 @@ export function CatalogPage({
   selectedCategory,
   onCategoryChange,
 }: CatalogPageProps) {
+  const { t } = useLanguage()
   const [localCategory, setLocalCategory] = useState<Category>('all')
   const [filterOpen, setFilterOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -94,7 +96,7 @@ export function CatalogPage({
         htmlFor="catalog-sort"
         className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500"
       >
-        SORT:
+        {t("SORT:", "СОРТИРОВКА:")}
       </label>
 
       <select
@@ -107,7 +109,7 @@ export function CatalogPage({
       >
         {sortOptions.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {({ 'DEFAULT': t('DEFAULT', 'ПО УМОЛЧАНИЮ'), 'PRICE: LOW TO HIGH': t('PRICE: LOW TO HIGH', 'СНАЧАЛА ДЕШЕВЛЕ'), 'PRICE: HIGH TO LOW': t('PRICE: HIGH TO LOW', 'СНАЧАЛА ДОРОЖЕ'), 'NAME: A-Z': t('NAME: A-Z', 'ПО НАЗВАНИЮ') } as Record<string, string>)[option.label] ?? option.label}
           </option>
         ))}
       </select>
@@ -127,7 +129,7 @@ export function CatalogPage({
                 setSearchOpen(!searchOpen)
                 setFilterOpen(false)
               }}
-              aria-label="Search products"
+              aria-label={t("Search products", "Поиск товаров")}
               aria-expanded={searchOpen}
               className="flex h-11 w-11 items-center justify-center"
             >
@@ -144,7 +146,7 @@ export function CatalogPage({
                 setFilterOpen(!filterOpen)
                 setSearchOpen(false)
               }}
-              aria-label="Filter products"
+              aria-label={t("Filter products", "Фильтры")}
               aria-expanded={filterOpen}
               className="flex h-11 w-11 items-center justify-center"
             >
@@ -159,7 +161,7 @@ export function CatalogPage({
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="SEARCH PRODUCTS"
+                placeholder={t("SEARCH PRODUCTS", "ПОИСК ТОВАРОВ")}
                 aria-label="Search products"
                 autoFocus
                 className="w-full bg-transparent font-['Barlow_Condensed'] text-base uppercase outline-none placeholder:text-neutral-400"
@@ -171,7 +173,7 @@ export function CatalogPage({
           {filterOpen && (
             <div className="mt-4 border-t border-neutral-200 pt-4">
               <nav
-                aria-label="Mobile product categories"
+                aria-label={t("Mobile product categories", "Категории товаров на телефоне")}
                 className="flex flex-wrap gap-x-5 gap-y-3"
               >
                 {categories.map((category) => (
@@ -187,7 +189,7 @@ export function CatalogPage({
                         : 'text-neutral-500')
                     }
                   >
-                    {category.label}
+                    {({ 'ALL': t('ALL', 'ВСЕ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'BAGS': t('BAGS', 'СУМКИ') } as Record<string, string>)[category.label] ?? category.label}
                   </button>
                 ))}
               </nav>
@@ -202,7 +204,7 @@ export function CatalogPage({
         {/* DESKTOP CATEGORIES AND SORT */}
         <div className="mb-10 hidden items-center justify-between gap-5 md:flex">
           <nav
-            aria-label="Product categories"
+            aria-label={t("Product categories", "Категории товаров")}
             className="flex flex-wrap items-center gap-9"
           >
             {categories.map((category) => (
@@ -218,7 +220,7 @@ export function CatalogPage({
                     : 'border-transparent text-neutral-700 hover:text-black')
                 }
               >
-                {category.label}
+                {({ 'ALL': t('ALL', 'ВСЕ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'BAGS': t('BAGS', 'СУМКИ') } as Record<string, string>)[category.label] ?? category.label}
                 {category.value === 'all' && ` (${products.length})`}
               </button>
             ))}
@@ -230,7 +232,7 @@ export function CatalogPage({
         {/* PRODUCT GRID */}
         {sortedProducts.length === 0 ? (
           <p className="py-12 text-center font-['Barlow_Condensed'] text-sm uppercase text-neutral-500">
-            NO PRODUCTS FOUND
+            {t("NO PRODUCTS FOUND", "ТОВАРЫ НЕ НАЙДЕНЫ")}
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-x-3 gap-y-16 sm:gap-x-4 md:grid-cols-3 md:gap-x-6 md:gap-y-12">
