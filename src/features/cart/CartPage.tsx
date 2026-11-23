@@ -216,13 +216,12 @@ export default function CartPage() {
                 </span>
               </div>
 
-              <button
-                type="button"
-                disabled
-                className="mt-8 min-h-[52px] w-full cursor-not-allowed bg-white px-4 py-4 text-[16px] font-black uppercase text-black opacity-50"
+              <Link
+                to="/checkout"
+                className="mt-8 flex min-h-[52px] w-full items-center justify-center bg-white px-4 py-4 text-center text-[16px] font-black uppercase text-black transition-opacity hover:opacity-80"
               >
-                {t("ORDER VIA TELEGRAM", "ЗАКАЗ ЧЕРЕЗ TELEGRAM")}
-              </button>
+                {t('GO TO CHECKOUT', 'ПЕРЕЙТИ К ОФОРМЛЕНИЮ')}
+              </Link>
 
               <p className="mt-5 text-[12px] uppercase leading-relaxed text-neutral-400">
                 {canCheckout
