@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ODD / ADMIN</title>
+  <link rel="stylesheet" href="/admin-assets/admin.css" />
+  <script defer src="/admin-assets/admin.js"></script>
+</head>
+<body>
+  <header><div class="brand">odd.<span> / ADMIN</span></div><p>Товары · цены · остатки</p></header>
+  <main>
+    <section class="panel">
+      <h2>Доступ</h2>
+      <p class="muted">Введи ключ администратора из <code>backend/.env</code>. Ключ хранится только в памяти этой вкладки.</p>
+      <div class="hstack"><input id="token" type="password" autocomplete="off" placeholder="ADMIN_TOKEN" /><button id="login">Открыть каталог</button></div>
+      <p id="message" class="message" role="status"></p>
+    </section>
+    <section class="panel" id="add-panel" hidden>
+      <h2>Новый товар</h2>
+      <form id="create-form" class="form-grid">
+        <label>ID <input name="id" required placeholder="odd-cap-new" pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
+        <label>Название <input name="name" required placeholder="ODD CAP - NEW" /></label>
+        <label>Категория <input name="category" required placeholder="caps" /></label>
+        <label>SKU товара <input name="sku" required placeholder="CAP / ODD 008" /></label>
+        <label>Цена, ₽ <input name="priceRub" type="number" required min="0" step="1" value="5200" /></label>
+        <label>Размеры через запятую (пусто = без размера) <input name="sizes" placeholder="S, M, L" /></label>
+        <label class="wide">Описание <textarea name="description" rows="2"></textarea></label>
+        <label class="wide">Изображения по одному пути в строке <textarea name="images" rows="3" placeholder="/images/products/gallery/odd-cap-new-01.webp"></textarea></label>
+        <div class="wide"><button type="submit">Добавить товар (остаток 0)</button></div>
+      </form>
+    </section>
+    <section class="panel" id="catalog-panel" hidden>
+      <div class="heading"><h2>Каталог</h2><button id="reload" class="secondary">Обновить</button></div>
+      <div id="products"></div>
+    </section>
+  </main>
+</body>
+</html>
