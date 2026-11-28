@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useLanguage, productName } from '../../../i18n/LanguageContext'
 import { assetUrl } from '../../../utils/assetUrl'
 
@@ -13,13 +14,20 @@ export function ProductCard({
   onClick,
 }: ProductCardProps) {
   const { language, t } = useLanguage()
-  const image = assetUrl(`/images/products/detail/${product.id}.png`)
+  const [isHovered, setIsHovered] = useState(false)
+  const primaryImage = product.images[0] ?? assetUrl(`/images/products/detail/${product.id}.png`)
+  const hoverImage = product.images[2] ?? primaryImage
+  const image = isHovered ? hoverImage : primaryImage
 
   return (
     <article className="min-w-0 w-full text-center">
       <button
         type="button"
         onClick={onClick}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onFocus={() => setIsHovered(true)}
+        onBlur={() => setIsHovered(false)}
         className="block w-full cursor-pointer text-center"
         aria-label={t(`View ${productName(product, language)}`, `Посмотреть ${productName(product, language)}`)}
       >
@@ -53,5 +61,3 @@ export function ProductCard({
     </article>
   )
 }
-
-
