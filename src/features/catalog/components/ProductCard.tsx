@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { assetUrl } from '../../../utils/assetUrl'
 
 import type { Product } from '../../../types/product'
@@ -11,13 +12,21 @@ export function ProductCard({
   product,
   onClick,
 }: ProductCardProps) {
-  const image = assetUrl(`/images/products/detail/${product.id}.png`)
+  const [isHovered, setIsHovered] = useState(false)
+
+  const primaryImage =
+    product.images[0] ?? assetUrl(`/images/products/detail/${product.id}.png`)
+
+  const hoverImage = product.images[2] ?? primaryImage
+  const image = isHovered ? hoverImage : primaryImage
 
   return (
     <article className="min-w-0 w-full text-center">
       <button
         type="button"
         onClick={onClick}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
         className="block w-full cursor-pointer text-center"
         aria-label={`View ${product.name}`}
       >
@@ -38,7 +47,7 @@ export function ProductCard({
           <p className="mt-3 font-['Barlow_Condensed'] text-[12px] font-semibold uppercase leading-tight md:mt-1 md:text-[13px]">
             {product.price === null
               ? 'PRICE TBC'
-              : product.price.toLocaleString('ru-RU') + ' ₽'}
+              : product.price.toLocaleString('ru-RU') + ' РІвЂљР…'}
           </p>
 
           {product.sku && (
