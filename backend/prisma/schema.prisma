@@ -16,6 +16,7 @@ model Product {
   active      Boolean          @default(true)
   images      ProductImage[]
   variants    ProductVariant[]
+  orderItems  OrderItem[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
@@ -33,17 +34,101 @@ model ProductImage {
 }
 
 model ProductVariant {
-  id        String   @id @default(cuid())
-  productId String   @db.VarChar(80)
-  sku       String   @unique @db.VarChar(100)
-  size      String?  @db.VarChar(30)
-  priceRub  Int
-  stock     Int      @default(0)
-  active    Boolean  @default(true)
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String      @id @default(cuid())
+  productId  String      @db.VarChar(80)
+  sku        String      @unique @db.VarChar(100)
+  size       String?     @db.VarChar(30)
+  priceRub   Int
+  stock      Int         @default(0)
+  active     Boolean     @default(true)
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderItems OrderItem[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
 
   @@unique([productId, size])
   @@index([productId, active])
+}
+
+
+// Shared checkout contract. All amounts below are Integer KOPECKS, not RUB.
+// Existing ProductVariant.priceRub is converted in the checkout service as priceRub * 100.
+enum OrderStatus {
+  NEW
+  AWAITING_PAYMENT
+  PAID
+  SHIPPED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  NOT_STARTED
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum ReservationStatus {
+  ACTIVE
+  RELEASED
+  CONSUMED
+}
+
+model Order {
+  id              String        @id @default(cuid())
+  status          OrderStatus   @default(NEW)
+  paymentStatus   PaymentStatus @default(NOT_STARTED)
+  subtotal        Int           @default(0)
+  discountTotal   Int           @default(0)
+  deliveryPrice   Int           @default(0)
+  total           Int           @default(0)
+  deliveryMethod  String        @db.VarChar(50)
+  paymentId       String?       @unique @db.VarChar(200)
+  expiresAt       DateTime
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  items           OrderItem[]
+  paymentEvents   ProcessedPaymentEvent[]
+
+  @@index([status, expiresAt])
+  @@index([paymentStatus])
+}
+
+// A reservation applies to an individual line item and its product variant.
+// Stock is decremented only when an ACTIVE reservation is created.
+model OrderItem {
+  id                String            @id @default(cuid())
+  orderId           String
+  productId         String            @db.VarChar(80)
+  variantId         String
+  quantity          Int
+  nameSnapshot      String
+  unitPrice         Int
+  discountAmount    Int               @default(0)
+  lineTotal         Int
+  reservationStatus ReservationStatus @default(ACTIVE)
+  order             Order             @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product           Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant           ProductVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([variantId, reservationStatus])
+}
+
+// Store a deterministic, provider-specific deduplication key for each processed webhook.
+// Some payment providers do not include a separate event UUID.
+model ProcessedPaymentEvent {
+  id          String   @id @default(cuid())
+  orderId     String
+  provider    String   @db.VarChar(40)
+  eventKey    String   @db.VarChar(200)
+  eventType   String   @db.VarChar(80)
+  processedAt DateTime @default(now())
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, eventKey])
+  @@index([orderId])
 }
