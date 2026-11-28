@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Filter, Search, X } from 'lucide-react'
 import { ProductCard } from '../components/ProductCard'
-import { products } from '../data/products'
+import type { Product } from '../../../types/product'
 
 export type Category = 'all' | 'caps' | 't-shirts' | 'bags'
 
@@ -13,6 +13,9 @@ type SortOption =
   | 'name-asc'
 
 interface CatalogPageProps {
+  products: Product[]
+  isLoading?: boolean
+  error?: string | null
   onProductClick?: (productId: string) => void
   selectedCategory?: Category
   onCategoryChange?: (category: Category) => void
@@ -33,6 +36,9 @@ const sortOptions: { label: string; value: SortOption }[] = [
 ]
 
 export function CatalogPage({
+  products,
+  isLoading = false,
+  error = null,
   onProductClick,
   selectedCategory,
   onCategoryChange,
@@ -228,7 +234,15 @@ export function CatalogPage({
         </div>
 
         {/* PRODUCT GRID */}
-        {sortedProducts.length === 0 ? (
+        {isLoading ? (
+          <p role="status" className="py-12 text-center font-['Barlow_Condensed'] text-sm uppercase">
+            LOADING PRODUCTS...
+          </p>
+        ) : error ? (
+          <p role="alert" className="py-12 text-center font-['Barlow_Condensed'] text-sm uppercase">
+            COULD NOT LOAD PRODUCTS. PLEASE TRY AGAIN LATER.
+          </p>
+        ) : sortedProducts.length === 0 ? (
           <p className="py-12 text-center font-['Barlow_Condensed'] text-sm uppercase text-neutral-500">
             NO PRODUCTS FOUND
           </p>

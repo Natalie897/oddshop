@@ -19,7 +19,7 @@ function CatalogPreview() {
   }
 
   return (
-    <CatalogPage
+    <CatalogPage products={products}
       onProductClick={(productId: string) => {
         const product = products.find((item) => item.id === productId)
 

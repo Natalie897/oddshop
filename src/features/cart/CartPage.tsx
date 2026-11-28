@@ -10,8 +10,9 @@ import {
 const formatPrice = (price: number) =>
   new Intl.NumberFormat('ru-RU').format(price)
 
-export default function CartPage() {
+export default function CartPage({ catalogError = null }: { catalogError?: string | null }) {
   const items = useCartStore((state) => state.items)
+  const catalogReady = useCartStore((state) => state.catalogReady)
   const total = useCartStore(selectCartTotal)
   const canCheckout = useCartStore(selectCanCheckout)
 
@@ -42,7 +43,15 @@ export default function CartPage() {
           </p>
         </header>
 
-        {items.length === 0 ? (
+        {catalogError ? (
+          <section role="alert" className="py-20 text-center text-sm uppercase">
+            COULD NOT CHECK STOCK. PLEASE REFRESH THE PAGE.
+          </section>
+        ) : !catalogReady ? (
+          <section role="status" className="py-20 text-center text-sm uppercase">
+            CHECKING YOUR BAG...
+          </section>
+        ) : items.length === 0 ? (
           /* EMPTY BAG */
           <section className="flex flex-col items-center py-20 text-center sm:py-28">
             <p className="text-[25px] font-black uppercase">
@@ -70,6 +79,11 @@ export default function CartPage() {
               <ul className="divide-y divide-neutral-700">
                 {items.map((item) => {
                   const { product, size, quantity } = item
+                  const variant = product.variants?.find(
+                    (entry) => entry.size === (size ?? null)
+                  )
+                  const availableStock =
+                    variant?.inStock ? variant.stock : 0
 
                   const productUrl =
                     `/product/${encodeURIComponent(product.id)}`
@@ -120,6 +134,18 @@ export default function CartPage() {
                             : `${formatPrice(product.price * quantity)} ₽`}
                         </p>
 
+                        {availableStock === 0 && (
+                          <p className="mt-3 text-xs font-bold uppercase text-red-400">
+                            PRODUCT OR SIZE UNAVAILABLE
+                          </p>
+                        )}
+
+                        {availableStock > 0 && quantity >= availableStock && (
+                          <p className="mt-3 text-xs uppercase text-neutral-400">
+                            MAXIMUM AVAILABLE QUANTITY
+                          </p>
+                        )}
+
                         {/* QUANTITY AND REMOVE */}
                         <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-5 sm:gap-4">
                           <div className="flex items-center border border-neutral-600">
@@ -157,6 +183,7 @@ export default function CartPage() {
                                   size
                                 )
                               }
+                              disabled={quantity >= availableStock}
                               className="flex h-10 w-9 items-center justify-center transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-white sm:h-11 sm:w-11"
                             >
                               <Plus size={15} />
@@ -219,13 +246,13 @@ export default function CartPage() {
                 disabled
                 className="mt-8 min-h-[52px] w-full cursor-not-allowed bg-white px-4 py-4 text-[16px] font-black uppercase text-black opacity-50"
               >
-                ORDER VIA TELEGRAM
+                CHECKOUT COMING SOON
               </button>
 
               <p className="mt-5 text-[12px] uppercase leading-relaxed text-neutral-400">
                 {canCheckout
                   ? 'ORDER SUBMISSION IS NOT CONNECTED YET.'
-                  : 'ITEMS WITH UNCONFIRMED PRICES CANNOT BE ORDERED.'}
+                  : 'SOME ITEMS ARE UNAVAILABLE OR HAVE UNCONFIRMED PRICES.'}
               </p>
             </aside>
           </div>

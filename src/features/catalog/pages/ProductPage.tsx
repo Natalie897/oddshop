@@ -36,9 +36,14 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
       ? product.images
       : [assetUrl(`/images/products/detail/${product.id}.png`)]
 
+  const selectedVariant = product.variants?.find(
+    (variant) => variant.size === (sizeForCart ?? null)
+  )
+
   const canAddToBag =
     product.price !== null &&
-    (!requiresSize || selectedSize !== null)
+    (!requiresSize || selectedSize !== null) &&
+    Boolean(selectedVariant && selectedVariant.stock > 0)
 
   const formattedPrice =
     product.price === null
@@ -59,14 +64,15 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
   function handleAddToBag() {
     if (!canAddToBag) return
 
-    addItem(product, sizeForCart)
-    setAddedToBag(true)
+    if (addItem(product, sizeForCart)) {
+      setAddedToBag(true)
+    }
   }
 
   function handleBuyNow() {
     if (!canAddToBag) return
 
-    addItem(product, sizeForCart)
+    if (!addItem(product, sizeForCart)) return
     navigate('/cart')
     window.scrollTo(0, 0)
   }

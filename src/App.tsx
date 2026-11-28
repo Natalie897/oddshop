@@ -19,7 +19,8 @@ import FaqPage from './features/info/pages/FaqPage'
 import { CatalogPage } from './features/catalog/pages/CatalogPage'
 import type { Category } from './features/catalog/pages/CatalogPage'
 import { ProductPage } from './features/catalog/pages/ProductPage'
-import { products } from './features/catalog/data/products'
+import type { Product } from './types/product'
+import { useCatalogProducts } from './features/catalog/hooks/useCatalogProducts'
 import { CampaignsPage } from './features/info/pages/CampaignsPage'
 
 const menuCategories: Partial<Record<string, Category>> = {
@@ -29,7 +30,7 @@ const menuCategories: Partial<Record<string, Category>> = {
   BAGS: 'bags',
 }
 
-function ProductRoute({ onBack }: { onBack: () => void }) {
+function ProductRoute({ onBack, products }: { onBack: () => void; products: Product[] }) {
   const { productId } = useParams<{ productId: string }>()
   const product = products.find((item) => item.id === productId)
 
@@ -49,6 +50,7 @@ function ProductRoute({ onBack }: { onBack: () => void }) {
 function App() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { products, loading: catalogLoading, error: catalogError } = useCatalogProducts()
 
   const [catalogCategory, setCatalogCategory] =
     useState<Category>('all')
@@ -166,6 +168,9 @@ function App() {
           path="/"
           element={
             <CatalogPage
+              products={products}
+              isLoading={catalogLoading}
+              error={catalogError}
               selectedCategory={catalogCategory}
               onCategoryChange={setCatalogCategory}
               onProductClick={openProduct}
@@ -180,12 +185,24 @@ function App() {
 
         <Route
           path="/product/:productId"
-          element={<ProductRoute onBack={openCatalog} />}
+          element={
+  catalogLoading ? (
+    <main role="status" className="min-h-[60vh] bg-black p-10 text-center text-white">
+      LOADING PRODUCT...
+    </main>
+  ) : catalogError ? (
+    <main role="alert" className="min-h-[60vh] bg-black p-10 text-center text-white">
+      COULD NOT LOAD PRODUCT.
+    </main>
+  ) : (
+    <ProductRoute onBack={openCatalog} products={products} />
+  )
+}
         />
 
         <Route
           path="/cart"
-          element={<CartPage />}
+          element={<CartPage catalogError={catalogError} />}
         />
 
         <Route
