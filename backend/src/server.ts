@@ -1,5 +1,5 @@
-import { sweepExpiredReservations } from './modules/orders/expiry-job.js'
 import 'dotenv/config'
+import { sweepExpiredReservations } from './modules/orders/expiry-job.js'
 import { app } from './app.js'
 import { prisma } from './lib/db.js'
 
