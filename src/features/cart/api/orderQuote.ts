@@ -18,6 +18,7 @@ type ProductsResponse = {
 
 export type OrderQuote = {
   currency: string
+  discountPercent: number
   subtotalKop: number
   discountTotalKop: number
   deliveryPriceKop: number

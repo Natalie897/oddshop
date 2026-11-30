@@ -232,6 +232,23 @@ export default function CartPage() {
                 </span>
               </div>
 
+              {serverQuote && !quoteLoading && (
+                <div className="mt-5 space-y-3 border-t border-neutral-600 pt-5 text-[14px] font-bold uppercase">
+                  <div className="flex items-center justify-between">
+                    <span className="text-neutral-400">SUBTOTAL</span>
+                    <span>{formatPrice(serverQuote.subtotalKop / 100)} ₽</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-neutral-300">DISCOUNT ({serverQuote.discountPercent}%)</span>
+                    <span>-{formatPrice(serverQuote.discountTotalKop / 100)} ₽</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-neutral-400">DELIVERY</span>
+                    <span>{formatPrice(serverQuote.deliveryPriceKop / 100)} ₽</span>
+                  </div>
+                </div>
+              )}
+
               <div className="mt-5 flex items-center justify-between border-t border-neutral-600 pt-5 text-[20px] font-black uppercase">
                 <span>TOTAL</span>
 
@@ -256,7 +273,7 @@ export default function CartPage() {
                 {quoteError
                   ? quoteError
                   : serverQuote
-                    ? `DISCOUNT: ${formatPrice(serverQuote.discountTotalKop / 100)} ₽. DELIVERY: ${formatPrice(serverQuote.deliveryPriceKop / 100)} ₽. CHECKOUT COMING SOON.`
+                    ? `${serverQuote.discountPercent}% OFF APPLIED TO YOUR ORDER. CHECKOUT COMING SOON.`
                     : canCheckout
                       ? 'CHECKING PRICES AND AVAILABILITY...'
                       : 'ITEMS WITH UNCONFIRMED PRICES CANNOT BE ORDERED.'}
