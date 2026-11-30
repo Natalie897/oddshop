@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import { sweepExpiredReservations } from './modules/orders/expiry-job.js'
 import { app } from './app.js'
 import { prisma } from './lib/db.js'
 
@@ -11,6 +12,31 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invali
 
 const server = app.listen(port, () => console.log(`ODD backend listening at http://localhost:${port}`))
 
+let sweeping = false
+
+async function checkExpiredOrders() {
+  if (sweeping) return
+  sweeping = true
+
+  try {
+    const count = await sweepExpiredReservations()
+    if (count > 0) {
+      console.log(`Released ${count} expired order reservations`)
+    }
+  } catch (error) {
+    console.error('Order expiry check failed', error)
+  } finally {
+    sweeping = false
+  }
+}
+
+void checkExpiredOrders()
+
+const expiryTimer = setInterval(() => {
+  void checkExpiredOrders()
+}, 60_000)
+
+expiryTimer.unref()
 const shutdown = async () => {
   server.close(async () => {
     await prisma.$disconnect()
