@@ -14,6 +14,7 @@ import Footer from './components/layout/Footer'
 import MobileMenu from './components/layout/MobileMenu'
 
 import CartPage from './features/cart/CartPage'
+import CheckoutPage from './features/checkout/CheckoutPage'
 import ShippingReturnsPage from './features/info/pages/ShippingReturnsPage'
 import FaqPage from './features/info/pages/FaqPage'
 import { CatalogPage } from './features/catalog/pages/CatalogPage'
@@ -61,6 +62,7 @@ function App() {
   // Dark theme for product and information pages
   const isDark =
     location.pathname === '/cart' ||
+    location.pathname === '/checkout' ||
     location.pathname === '/campaigns' ||
     location.pathname.startsWith('/product/') ||
     location.pathname === '/faq' ||
@@ -203,6 +205,11 @@ function App() {
         <Route
           path="/cart"
           element={<CartPage catalogError={catalogError} />}
+        />
+
+        <Route
+          path="/checkout"
+          element={<CheckoutPage catalogError={catalogError} />}
         />
 
         <Route

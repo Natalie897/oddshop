@@ -241,17 +241,26 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
                 </span>
               </div>
 
-              <button
-                type="button"
-                disabled
-                className="mt-8 min-h-[52px] w-full cursor-not-allowed bg-white px-4 py-4 text-[16px] font-black uppercase text-black opacity-50"
-              >
-                CHECKOUT COMING SOON
-              </button>
+              {canCheckout && !catalogError ? (
+                <Link
+                  to="/checkout"
+                  className="mt-8 flex min-h-[52px] w-full items-center justify-center bg-white px-4 py-4 text-[16px] font-black uppercase text-black transition-colors hover:bg-neutral-300"
+                >
+                  PROCEED TO CHECKOUT
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="mt-8 min-h-[52px] w-full cursor-not-allowed bg-white px-4 py-4 text-[16px] font-black uppercase text-black opacity-50"
+                >
+                  CHECKOUT UNAVAILABLE
+                </button>
+              )}
 
               <p className="mt-5 text-[12px] uppercase leading-relaxed text-neutral-400">
                 {canCheckout
-                  ? 'ORDER SUBMISSION IS NOT CONNECTED YET.'
+                  ? 'SHIPPING AND 15% DISCOUNT ARE CALCULATED AT CHECKOUT. PAYMENT IS NOT CONNECTED YET.'
                   : 'SOME ITEMS ARE UNAVAILABLE OR HAVE UNCONFIRMED PRICES.'}
               </p>
             </aside>

@@ -1,0 +1,458 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  selectCanCheckout,
+  useCartStore,
+} from '../cart/store/useCartStore'
+import {
+  createOrder,
+  fetchOrderQuote,
+  OrderApiError,
+} from './api/orders'
+import type {
+  CheckoutItem,
+  CreatedOrder,
+  CreateOrderRequest,
+  DeliveryMethod,
+  OrderQuote,
+} from './api/orders'
+
+const INTENT_STORAGE_KEY = 'odd-checkout-intent-v1'
+const RECEIPT_STORAGE_KEY = 'odd-checkout-receipt-v1'
+
+type StoredIntent = {
+  fingerprint: string
+  request: CreateOrderRequest
+}
+
+type StoredReceipt = {
+  order: CreatedOrder
+}
+
+const formatRub = (kopecks: number): string =>
+  `${new Intl.NumberFormat('ru-RU', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(kopecks / 100)} ₽`
+
+function readIntent(): StoredIntent | null {
+  try {
+    const raw = sessionStorage.getItem(INTENT_STORAGE_KEY)
+    if (!raw) return null
+    const parsed: unknown = JSON.parse(raw)
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      'fingerprint' in parsed &&
+      typeof parsed.fingerprint === 'string' &&
+      'request' in parsed &&
+      parsed.request &&
+      typeof parsed.request === 'object' &&
+      'idempotencyKey' in parsed.request &&
+      typeof parsed.request.idempotencyKey === 'string'
+    ) {
+      return parsed as StoredIntent
+    }
+  } catch {
+    // Storage can be disabled. Submission checks this separately.
+  }
+  return null
+}
+
+function readReceipt(): CreatedOrder | null {
+  try {
+    const raw = sessionStorage.getItem(RECEIPT_STORAGE_KEY)
+    if (!raw) return null
+    const value: unknown = JSON.parse(raw)
+    if (
+      value &&
+      typeof value === 'object' &&
+      'order' in value &&
+      value.order &&
+      typeof value.order === 'object' &&
+      'id' in value.order &&
+      typeof value.order.id === 'string'
+    ) {
+      return (value as StoredReceipt).order
+    }
+  } catch {
+    // Ignore unavailable/corrupted receipt cache.
+  }
+  return null
+}
+
+function fingerprintFor(
+  lines: CheckoutItem[],
+  deliveryMethod: DeliveryMethod,
+): string {
+  return JSON.stringify({
+    deliveryMethod,
+    items: [...lines].sort((a, b) =>
+      a.variantId.localeCompare(b.variantId) ||
+      a.productId.localeCompare(b.productId),
+    ),
+  })
+}
+
+function messageFor(error: unknown): string {
+  if (error instanceof OrderApiError) {
+    if (error.status === 409) {
+      return `${error.message}. Check stock or retry with the same order details.`
+    }
+    if (error.status === 422) {
+      return `${error.message}. Please review your bag.`
+    }
+    return `Server error (${error.status}): ${error.message}`
+  }
+  return 'Could not confirm the response. The order may have been created. Retry without changing the bag; the same key will be reused.'
+}
+
+export default function CheckoutPage({
+  catalogError = null,
+}: {
+  catalogError?: string | null
+}) {
+  const items = useCartStore((state) => state.items)
+  const catalogReady = useCartStore((state) => state.catalogReady)
+  const canCheckout = useCartStore(selectCanCheckout)
+  const clearCart = useCartStore((state) => state.clearCart)
+
+  const [deliveryMethod, setDeliveryMethod] =
+    useState<DeliveryMethod>('cdek')
+  const [quoteState, setQuoteState] = useState<{
+    fingerprint: string
+    value: OrderQuote
+  } | null>(null)
+  const [loadingQuote, setLoadingQuote] = useState(false)
+  const [quoteError, setQuoteError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const submittingRef = useRef(false)
+  const [intent, setIntent] = useState<StoredIntent | null>(readIntent)
+  const [receipt, setReceipt] = useState<CreatedOrder | null>(readReceipt)
+
+  const orderLines = useMemo(() => items.flatMap((item) => {
+    const variant = item.product.variants?.find(
+      (entry) => entry.size === (item.size ?? null),
+    )
+    if (!variant) return []
+    return [{
+      productId: item.product.id,
+      variantId: variant.id,
+      quantity: item.quantity,
+    }]
+  }), [items])
+
+  const fingerprint = useMemo(
+    () => fingerprintFor(orderLines, deliveryMethod),
+    [orderLines, deliveryMethod],
+  )
+  const payloadValid =
+    catalogReady &&
+    !catalogError &&
+    canCheckout &&
+    orderLines.length === items.length &&
+    orderLines.length > 0
+
+  // Show the saved receipt after a successful reservation, including after reload.
+  // When there are new cart items, allow creating a new checkout instead.
+  const showReceipt = receipt !== null && catalogReady && items.length === 0
+  const previousAttemptChanged =
+    intent !== null && intent.fingerprint !== fingerprint
+  const displayedQuote =
+    quoteState?.fingerprint === fingerprint ? quoteState.value : null
+
+  useEffect(() => {
+    if (!payloadValid || showReceipt) {
+      return
+    }
+
+    const controller = new AbortController()
+    let active = true
+    setLoadingQuote(true)
+    setQuoteError(null)
+
+    void fetchOrderQuote({ items: orderLines, deliveryMethod }, controller.signal)
+      .then((result) => {
+        if (active) setQuoteState({ fingerprint, value: result })
+      })
+      .catch((error: unknown) => {
+        if (active && !controller.signal.aborted) {
+          setQuoteError(messageFor(error))
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingQuote(false)
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [fingerprint, payloadValid, showReceipt, deliveryMethod, orderLines])
+
+  async function submitOrder() {
+    if (
+      submittingRef.current || !payloadValid || !displayedQuote ||
+      loadingQuote || quoteError || previousAttemptChanged
+    ) return
+
+    setSubmitError(null)
+    submittingRef.current = true
+    setSubmitting(true)
+
+    try {
+      let current = intent
+      if (!current) {
+        const key = window.crypto.randomUUID()
+        const request: CreateOrderRequest = {
+          idempotencyKey: key,
+          items: orderLines,
+          deliveryMethod,
+        }
+        current = { fingerprint, request }
+        // Persist BEFORE sending: network failure must not cause a new key.
+        sessionStorage.setItem(INTENT_STORAGE_KEY, JSON.stringify(current))
+        setIntent(current)
+      }
+
+      const result = await createOrder(current.request)
+      // A server-confirmed order stays successful even if browser storage fails.
+      setReceipt(result)
+      clearCart()
+      try {
+        sessionStorage.setItem(
+          RECEIPT_STORAGE_KEY,
+          JSON.stringify({ order: result } satisfies StoredReceipt),
+        )
+        sessionStorage.removeItem(INTENT_STORAGE_KEY)
+      } catch {
+        // The confirmation is still available in this page's state.
+      }
+      setIntent(null)
+    } catch (error) {
+      setSubmitError(messageFor(error))
+    } finally {
+      submittingRef.current = false
+      setSubmitting(false)
+    }
+  }
+
+  function discardPreviousAttempt() {
+    if (submittingRef.current) return
+    try {
+      sessionStorage.removeItem(INTENT_STORAGE_KEY)
+      setIntent(null)
+      setSubmitError(null)
+    } catch {
+      setSubmitError('Cannot clear the saved attempt in this browser.')
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-black font-['Barlow_Condensed'] text-white">
+      <div className="mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-8 sm:pt-12">
+        <Link
+          to="/cart"
+          className="text-sm font-bold uppercase text-neutral-400 underline underline-offset-4 hover:text-white"
+        >
+          ← BACK TO BAG
+        </Link>
+
+        <header className="mt-8 border-b border-neutral-700 pb-6">
+          <h1 className="text-[46px] font-black uppercase leading-none sm:text-7xl">
+            {showReceipt ? 'ORDER RESERVED.' : 'CHECKOUT.'}
+          </h1>
+          <p className="mt-3 text-sm uppercase text-neutral-400">
+            {showReceipt
+              ? 'Your reservation was saved.'
+              : 'Test reservation only — no payment or shipping details are collected.'}
+          </p>
+        </header>
+
+        {showReceipt && receipt ? (
+          <section aria-label="Order confirmation" className="mt-10 max-w-2xl space-y-5">
+            <p className="text-xl font-black uppercase">RESERVATION CREATED</p>
+            <dl className="space-y-4 border border-neutral-700 p-6 text-sm sm:p-8">
+              <div>
+                <dt className="uppercase text-neutral-400">ORDER ID</dt>
+                <dd className="mt-1 break-all font-bold">{receipt.id}</dd>
+              </div>
+              <div>
+                <dt className="uppercase text-neutral-400">STATUS</dt>
+                <dd className="mt-1 font-bold uppercase">{receipt.status}</dd>
+              </div>
+              <div>
+                <dt className="uppercase text-neutral-400">TOTAL</dt>
+                <dd className="mt-1 text-2xl font-black">{formatRub(receipt.totalKop)}</dd>
+              </div>
+              <div>
+                <dt className="uppercase text-neutral-400">RESERVATION EXPIRES</dt>
+                <dd className="mt-1 font-bold">
+                  {new Date(receipt.expiresAt).toLocaleString('ru-RU')}
+                </dd>
+              </div>
+            </dl>
+            <p className="text-sm uppercase leading-relaxed text-amber-300">
+              Payment is not connected. This is not a paid or confirmed delivery order.
+              The unpaid reservation can expire automatically.
+            </p>
+            <Link
+              to="/"
+              className="inline-flex min-h-12 items-center justify-center bg-white px-7 text-sm font-black uppercase text-black"
+            >
+              CONTINUE SHOPPING
+            </Link>
+          </section>
+        ) : !catalogReady ? (
+          <p role="status" className="py-16 text-sm uppercase">CHECKING PRODUCTS...</p>
+        ) : catalogError ? (
+          <p role="alert" className="py-16 text-sm uppercase text-red-300">
+            Could not load the catalog. Please refresh before checkout.
+          </p>
+        ) : !payloadValid ? (
+          <section className="py-16">
+            <p role="alert" className="text-sm uppercase">
+              Your bag is empty or some items are unavailable. Review your bag.
+            </p>
+            <Link to="/cart" className="mt-6 inline-block font-bold uppercase underline">
+              REVIEW BAG
+            </Link>
+          </section>
+        ) : (
+          <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <section>
+              <h2 className="text-2xl font-black uppercase">DELIVERY METHOD</h2>
+              <p className="mt-2 text-sm uppercase text-neutral-400">
+                Demo choice only. Address and delivery booking will be added later.
+              </p>
+              <fieldset disabled={submitting} className="mt-6 grid gap-3 sm:grid-cols-2">
+                {([
+                  { value: 'cdek', name: 'CDEK' },
+                  { value: 'yandex', name: 'YANDEX DELIVERY' },
+                ] as const).map((option) => (
+                  <label
+                    key={option.value}
+                    className={
+                      'flex min-h-16 cursor-pointer items-center gap-3 border p-4 text-lg font-bold uppercase ' +
+                      (deliveryMethod === option.value
+                        ? 'border-white bg-neutral-800'
+                        : 'border-neutral-600')
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="delivery"
+                      value={option.value}
+                      checked={deliveryMethod === option.value}
+                      onChange={() => {
+                        setDeliveryMethod(option.value)
+                        setSubmitError(null)
+                      }}
+                      className="accent-white"
+                    />
+                    {option.name}
+                  </label>
+                ))}
+              </fieldset>
+
+              <h2 className="mt-10 text-2xl font-black uppercase">YOUR ITEMS</h2>
+              <ul className="mt-5 divide-y divide-neutral-700 border-y border-neutral-700">
+                {items.map((item) => (
+                  <li
+                    key={`${item.product.id}:${item.size ?? ''}`}
+                    className="flex justify-between gap-5 py-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="break-words text-base font-black uppercase">
+                        {item.product.name}
+                      </p>
+                      <p className="text-sm uppercase text-neutral-400">
+                        {item.size ?? 'ONE SIZE'} · QTY {item.quantity}
+                      </p>
+                    </div>
+                    <p className="whitespace-nowrap font-bold">
+                      {item.product.price !== null
+                        ? formatRub(item.product.price * item.quantity * 100)
+                        : 'TBC'}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <aside className="h-fit border-t border-neutral-600 bg-neutral-950 p-6 lg:border-t-0">
+              <h2 className="text-2xl font-black uppercase">ORDER SUMMARY</h2>
+              {loadingQuote && <p role="status" className="mt-6 text-sm">UPDATING TOTAL...</p>}
+              {quoteError && (
+                <p role="alert" className="mt-5 text-sm text-red-300">{quoteError}</p>
+              )}
+              {displayedQuote && !quoteError && (
+                <dl className="mt-6 space-y-4 text-base font-bold uppercase">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-neutral-400">ITEMS</dt>
+                    <dd>{formatRub(displayedQuote.subtotalKop)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-neutral-400">DISCOUNT (15%)</dt>
+                    <dd>-{formatRub(displayedQuote.discountTotalKop)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-neutral-400">SHIPPING</dt>
+                    <dd>{formatRub(displayedQuote.deliveryPriceKop)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4 border-t border-neutral-600 pt-4 text-xl font-black">
+                    <dt>TOTAL</dt>
+                    <dd>{formatRub(displayedQuote.totalKop)}</dd>
+                  </div>
+                </dl>
+              )}
+
+              {previousAttemptChanged && (
+                <div role="alert" className="mt-6 border border-amber-400 p-4 text-sm">
+                  <p>
+                    A previous order request used different items or delivery.
+                    It may already have reserved stock. Do not retry with a new
+                    key unless you have checked that previous attempt.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={discardPreviousAttempt}
+                    className="mt-4 font-black uppercase underline underline-offset-4"
+                  >
+                    DISCARD PREVIOUS ATTEMPT AND START NEW
+                  </button>
+                </div>
+              )}
+
+              {submitError && (
+                <p role="alert" className="mt-5 text-sm text-red-300">
+                  {submitError}
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void submitOrder()}
+                disabled={
+                  submitting || loadingQuote || !displayedQuote ||
+                  Boolean(quoteError) || previousAttemptChanged
+                }
+                className="mt-8 min-h-[54px] w-full bg-white px-4 py-4 text-base font-black uppercase text-black enabled:hover:bg-neutral-300 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {submitting ? 'CREATING RESERVATION...' : 'RESERVE ITEMS (TEST)'}
+              </button>
+              <p className="mt-4 text-xs uppercase leading-relaxed text-neutral-400">
+                Creates an unpaid order with a 15-minute inventory reservation.
+                No payment is taken and delivery is not booked.
+              </p>
+              <Link to="/cart" className="mt-6 inline-block text-sm font-bold uppercase underline">
+                EDIT BAG
+              </Link>
+            </aside>
+          </div>
+        )}
+      </div>
+    </main>
+  )
+}
