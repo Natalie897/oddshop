@@ -1,3 +1,6 @@
+import { adminOrdersRouter } from './modules/orders/admin-router.js'
+import { ordersCreateRouter } from './modules/orders/create-router.js'
+import { ordersQuoteRouter } from './modules/orders/quote-router.js'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -27,6 +30,9 @@ app.get('/api/health', async (_req, res) => {
   }
 })
 app.use('/api', publicRouter)
+app.use('/api/orders', ordersQuoteRouter)
+app.use('/api/orders', ordersCreateRouter)
+app.use('/api/admin/orders', adminOrdersRouter)
 app.use('/api/admin', adminRouter)
 
 // Lightweight internal admin UI. Token lives only in the current page memory.
