@@ -1,4 +1,4 @@
-﻿import { ordersQuoteRouter } from './modules/orders/quote-router.js'
+import { ordersQuoteRouter } from './modules/orders/quote-router.js'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -38,4 +38,3 @@ app.use('/admin-assets', express.static(adminAssets, { dotfiles: 'deny' }))
 
 app.use(notFound)
 app.use(handleErrors)
-
