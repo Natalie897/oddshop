@@ -1,9 +1,11 @@
 
+import { useEffect, useState } from 'react'
 import { Minus, Plus, Trash2 } from 'lucide-react'
+import { fetchCartQuote } from './api/orderQuote'
+import type { OrderQuote } from './api/orderQuote'
 import { Link } from 'react-router-dom'
 import {
   useCartStore,
-  selectCartTotal,
   selectCanCheckout,
 } from './store/useCartStore'
 
@@ -12,7 +14,33 @@ const formatPrice = (price: number) =>
 
 export default function CartPage() {
   const items = useCartStore((state) => state.items)
-  const total = useCartStore(selectCartTotal)
+  const [serverQuote, setServerQuote] = useState<OrderQuote | null>(null)
+  const [quoteLoading, setQuoteLoading] = useState(false)
+  const [quoteError, setQuoteError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    if (items.length === 0) return () => controller.abort()
+
+    setServerQuote(null)
+    setQuoteError(null)
+    setQuoteLoading(true)
+
+    fetchCartQuote(items, controller.signal)
+      .then(quote => {
+        if (!controller.signal.aborted) setServerQuote(quote)
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) {
+          setQuoteError(error instanceof Error ? error.message : 'Quote request failed')
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setQuoteLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [items])
   const canCheckout = useCartStore(selectCanCheckout)
 
   const updateQuantity = useCartStore(
@@ -208,9 +236,11 @@ export default function CartPage() {
                 <span>TOTAL</span>
 
                 <span>
-                  {canCheckout
-                    ? `${formatPrice(total)} ₽`
-                    : 'TBC'}
+                  {quoteLoading
+                    ? 'CALCULATING...'
+                    : serverQuote
+                      ? `${formatPrice(serverQuote.totalKop / 100)} ₽`
+                      : 'TBC'}
                 </span>
               </div>
 
@@ -223,9 +253,13 @@ export default function CartPage() {
               </button>
 
               <p className="mt-5 text-[12px] uppercase leading-relaxed text-neutral-400">
-                {canCheckout
-                  ? 'ORDER SUBMISSION IS NOT CONNECTED YET.'
-                  : 'ITEMS WITH UNCONFIRMED PRICES CANNOT BE ORDERED.'}
+                {quoteError
+                  ? quoteError
+                  : serverQuote
+                    ? `DISCOUNT: ${formatPrice(serverQuote.discountTotalKop / 100)} ₽. DELIVERY: ${formatPrice(serverQuote.deliveryPriceKop / 100)} ₽. CHECKOUT COMING SOON.`
+                    : canCheckout
+                      ? 'CHECKING PRICES AND AVAILABILITY...'
+                      : 'ITEMS WITH UNCONFIRMED PRICES CANNOT BE ORDERED.'}
               </p>
             </aside>
           </div>
