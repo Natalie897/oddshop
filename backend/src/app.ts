@@ -1,3 +1,4 @@
+﻿import { ordersQuoteRouter } from './modules/orders/quote-router.js'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -27,6 +28,7 @@ app.get('/api/health', async (_req, res) => {
   }
 })
 app.use('/api', publicRouter)
+app.use('/api/orders', ordersQuoteRouter)
 app.use('/api/admin', adminRouter)
 
 // Lightweight internal admin UI. Token lives only in the current page memory.
@@ -36,3 +38,4 @@ app.use('/admin-assets', express.static(adminAssets, { dotfiles: 'deny' }))
 
 app.use(notFound)
 app.use(handleErrors)
+
