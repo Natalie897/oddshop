@@ -119,6 +119,8 @@ export default function CheckoutPage({
 
   const [deliveryMethod, setDeliveryMethod] =
     useState<DeliveryMethod>('cdek')
+  const [customerName, setCustomerName] = useState('')
+  const [deliveryCity, setDeliveryCity] = useState('')
   const [quoteState, setQuoteState] = useState<{
     fingerprint: string
     value: OrderQuote
@@ -322,7 +324,54 @@ export default function CheckoutPage({
         ) : (
           <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
             <section>
-              <h2 className="text-2xl font-black uppercase">DELIVERY METHOD</h2>
+              <h2 className="text-2xl font-black uppercase">
+                CONTACT DETAILS
+              </h2>
+
+              <p className="mt-2 text-sm uppercase text-neutral-400">
+                We will discuss your order in Telegram.
+                These details are optional.
+              </p>
+
+              <div className="mt-6 grid gap-5">
+                <label className="block">
+                  <span className="text-sm font-bold uppercase">
+                    YOUR NAME (OPTIONAL)
+                  </span>
+
+                  <input
+                    type="text"
+                    autoComplete="name"
+                    maxLength={200}
+                    value={customerName}
+                    onChange={(event) => setCustomerName(event.target.value)}
+                    disabled={submitting}
+                    placeholder="YOUR NAME"
+                    className="mt-2 min-h-12 w-full border border-neutral-600 bg-black px-4 text-white outline-none focus:border-white"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="text-sm font-bold uppercase">
+                    YOUR CITY (OPTIONAL)
+                  </span>
+
+                  <input
+                    type="text"
+                    autoComplete="address-level2"
+                    maxLength={120}
+                    value={deliveryCity}
+                    onChange={(event) => setDeliveryCity(event.target.value)}
+                    disabled={submitting}
+                    placeholder="YOUR CITY"
+                    className="mt-2 min-h-12 w-full border border-neutral-600 bg-black px-4 text-white outline-none focus:border-white"
+                  />
+                </label>
+              </div>
+
+              <h2 className="mt-10 text-2xl font-black uppercase">
+                DELIVERY METHOD
+              </h2>
               <p className="mt-2 text-sm uppercase text-neutral-400">
                 Demo choice only. Address and delivery booking will be added later.
               </p>
