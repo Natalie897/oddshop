@@ -17,8 +17,15 @@ import type {
   OrderQuote,
 } from './api/orders'
 
+import OrderRequestSuccess from './OrderRequestSuccess'
+import type { CreatedOrderRequest } from './api/orderRequests'
+
 const INTENT_STORAGE_KEY = 'odd-checkout-intent-v1'
 const RECEIPT_STORAGE_KEY = 'odd-checkout-receipt-v1'
+const TELEGRAM_RECEIPT_KEY = 'odd-telegram-request-receipt-v1'
+
+const TELEGRAM_CHECKOUT_ENABLED =
+  import.meta.env.VITE_TELEGRAM_CHECKOUT_ENABLED === 'true'
 
 type StoredIntent = {
   fingerprint: string
@@ -81,6 +88,47 @@ function readReceipt(): CreatedOrder | null {
   return null
 }
 
+function readTelegramReceipt(): CreatedOrderRequest | null {
+  try {
+    const raw = sessionStorage.getItem(TELEGRAM_RECEIPT_KEY)
+    if (!raw) return null
+
+    const data: unknown = JSON.parse(raw)
+
+    if (!data || typeof data !== 'object') return null
+
+    if (
+      !('id' in data) ||
+      typeof data.id !== 'string' ||
+      !('requestNumber' in data) ||
+      typeof data.requestNumber !== 'number' ||
+      !Number.isSafeInteger(data.requestNumber) ||
+      data.requestNumber <= 0 ||
+      !('totalKop' in data) ||
+      typeof data.totalKop !== 'number' ||
+      !Number.isSafeInteger(data.totalKop) ||
+      data.totalKop < 0 ||
+      !('telegramUrl' in data) ||
+      typeof data.telegramUrl !== 'string'
+    ) {
+      return null
+    }
+
+    const url = new URL(data.telegramUrl)
+
+    if (
+      url.protocol !== 'https:' ||
+      !['t.me', 'telegram.me'].includes(url.hostname)
+    ) {
+      return null
+    }
+
+    return data as CreatedOrderRequest
+  } catch {
+    return null
+  }
+}
+
 function fingerprintFor(
   lines: CheckoutItem[],
   deliveryMethod: DeliveryMethod,
@@ -132,6 +180,9 @@ export default function CheckoutPage({
   const submittingRef = useRef(false)
   const [intent, setIntent] = useState<StoredIntent | null>(readIntent)
   const [receipt, setReceipt] = useState<CreatedOrder | null>(readReceipt)
+  const [telegramReceipt] = useState<CreatedOrderRequest | null>(
+  readTelegramReceipt,
+)
 
   const orderLines = useMemo(() => items.flatMap((item) => {
     const variant = item.product.variants?.find(
@@ -158,14 +209,24 @@ export default function CheckoutPage({
 
   // Show the saved receipt after a successful reservation, including after reload.
   // When there are new cart items, allow creating a new checkout instead.
-  const showReceipt = receipt !== null && catalogReady && items.length === 0
+  const showReceipt =
+    !TELEGRAM_CHECKOUT_ENABLED &&
+    receipt !== null &&
+    catalogReady &&
+    items.length === 0
+
+  const showTelegramReceipt =
+    TELEGRAM_CHECKOUT_ENABLED &&
+    telegramReceipt !== null &&
+    catalogReady &&
+    items.length === 0
   const previousAttemptChanged =
     intent !== null && intent.fingerprint !== fingerprint
   const displayedQuote =
     quoteState?.fingerprint === fingerprint ? quoteState.value : null
 
   useEffect(() => {
-    if (!payloadValid || showReceipt) {
+    if (!payloadValid || showReceipt || showTelegramReceipt) {
       return
     }
 
@@ -272,7 +333,13 @@ export default function CheckoutPage({
           </p>
         </header>
 
-        {showReceipt && receipt ? (
+        {showTelegramReceipt && telegramReceipt ? (
+          <OrderRequestSuccess
+            requestNumber={telegramReceipt.requestNumber}
+            estimatedTotalKop={telegramReceipt.totalKop}
+            telegramUrl={telegramReceipt.telegramUrl}
+          />
+        ) : showReceipt && receipt ? (
           <section aria-label="Order confirmation" className="mt-10 max-w-2xl space-y-5">
             <p className="text-xl font-black uppercase">RESERVATION CREATED</p>
             <dl className="space-y-4 border border-neutral-700 p-6 text-sm sm:p-8">
@@ -482,14 +549,22 @@ export default function CheckoutPage({
 
               <button
                 type="button"
-                onClick={() => void submitOrder()}
+                onClick={() => {
+                  if (!TELEGRAM_CHECKOUT_ENABLED) {
+                    void submitOrder()
+                  }
+                }}
                 disabled={
                   submitting || loadingQuote || !displayedQuote ||
-                  Boolean(quoteError) || previousAttemptChanged
+                  TELEGRAM_CHECKOUT_ENABLED || Boolean(quoteError) || previousAttemptChanged
                 }
                 className="mt-8 min-h-[54px] w-full bg-white px-4 py-4 text-base font-black uppercase text-black enabled:hover:bg-neutral-300 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {submitting ? 'CREATING RESERVATION...' : 'RESERVE ITEMS (TEST)'}
+                {TELEGRAM_CHECKOUT_ENABLED
+                  ? 'TELEGRAM CHECKOUT COMING SOON'
+                  : submitting
+                    ? 'CREATING RESERVATION...'
+                    : 'RESERVE ITEMS (TEST)'}
               </button>
               <p className="mt-4 text-xs uppercase leading-relaxed text-neutral-400">
                 Creates an unpaid order with a 15-minute inventory reservation.
