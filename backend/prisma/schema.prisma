@@ -50,7 +50,6 @@ model ProductVariant {
   @@index([productId, active])
 }
 
-
 // Shared checkout contract. All amounts below are Integer KOPECKS, not RUB.
 // Existing ProductVariant.priceRub is converted in the checkout service as priceRub * 100.
 enum OrderStatus {
@@ -77,29 +76,31 @@ enum ReservationStatus {
 }
 
 model Order {
-  id              String        @id @default(cuid())
-  idempotencyKey String? @unique @db.VarChar(128)
-  requestHash     String? @db.VarChar(64)
-  customerName    String? @db.VarChar(200)
-  customerPhone   String? @db.VarChar(32)
-  customerEmail   String? @db.VarChar(254)
-  deliveryCity    String? @db.VarChar(120)
-  deliveryType    String? @db.VarChar(16)
-  deliveryAddress String? @db.VarChar(500)
-  pickupPointId   String? @db.VarChar(200)
-  status          OrderStatus   @default(NEW)
-  paymentStatus   PaymentStatus @default(NOT_STARTED)
-  subtotal        Int           @default(0)
-  discountTotal   Int           @default(0)
-  deliveryPrice   Int           @default(0)
-  total           Int           @default(0)
-  deliveryMethod  String        @db.VarChar(50)
-  paymentId       String?       @unique @db.VarChar(200)
+  id              String                  @id @default(cuid())
+  idempotencyKey  String?                 @unique @db.VarChar(128)
+  requestHash     String?                 @db.VarChar(64)
+  customerName    String?                 @db.VarChar(200)
+  customerPhone   String?                 @db.VarChar(32)
+  customerEmail   String?                 @db.VarChar(254)
+  deliveryCity    String?                 @db.VarChar(120)
+  deliveryType    String?                 @db.VarChar(16)
+  deliveryAddress String?                 @db.VarChar(500)
+  pickupPointId   String?                 @db.VarChar(200)
+  status          OrderStatus             @default(NEW)
+  paymentStatus   PaymentStatus           @default(NOT_STARTED)
+  subtotal        Int                     @default(0)
+  discountTotal   Int                     @default(0)
+  deliveryPrice   Int                     @default(0)
+  total           Int                     @default(0)
+  deliveryMethod  String                  @db.VarChar(50)
+  paymentId       String?                 @unique @db.VarChar(200)
   expiresAt       DateTime
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
   items           OrderItem[]
   paymentEvents   ProcessedPaymentEvent[]
+
+  orderRequest OrderRequest?
 
   @@index([status, expiresAt])
   @@index([paymentStatus])
@@ -140,4 +141,81 @@ model ProcessedPaymentEvent {
 
   @@unique([provider, eventKey])
   @@index([orderId])
+}
+
+enum OrderRequestStatus {
+  NEW
+  CONTACTED
+  CONFIRMED
+  CANCELLED
+}
+
+enum OrderRequestNotificationStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+model OrderRequest {
+  id             String @id @default(cuid())
+  requestNumber  Int    @unique @default(autoincrement())
+  idempotencyKey String @unique @db.VarChar(128)
+  requestHash    String @db.VarChar(64)
+
+  status OrderRequestStatus @default(NEW)
+
+  customerName  String? @db.VarChar(200)
+  customerPhone String? @db.VarChar(32)
+  customerEmail String? @db.VarChar(254)
+
+  deliveryMethod  String  @db.VarChar(50)
+  deliveryCity    String? @db.VarChar(120)
+  deliveryType    String? @db.VarChar(16)
+  deliveryAddress String? @db.VarChar(500)
+  pickupPointId   String? @db.VarChar(200)
+
+  subtotal      Int
+  discountTotal Int
+  deliveryPrice Int
+  total         Int
+
+  notificationStatus      OrderRequestNotificationStatus @default(PENDING)
+  notificationAttempts    Int                            @default(0)
+  nextNotificationAt      DateTime?
+  notificationSentAt      DateTime?
+  notificationLastError   String?                        @db.Text
+  notificationLockedUntil DateTime?
+  notificationLockToken   String?                        @db.VarChar(128)
+
+  orderId String?            @unique
+  order   Order?             @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  items   OrderRequestItem[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  confirmedAt DateTime?
+
+  @@index([notificationStatus, nextNotificationAt])
+  @@index([status, createdAt])
+}
+
+model OrderRequestItem {
+  id             String @id @default(cuid())
+  orderRequestId String
+
+  productId    String  @db.VarChar(80)
+  variantId    String  @db.VarChar(100)
+  nameSnapshot String
+  sizeSnapshot String?
+
+  quantity     Int
+  unitPriceKop Int
+  discountKop  Int
+  lineTotalKop Int
+
+  orderRequest OrderRequest @relation(fields: [orderRequestId], references: [id], onDelete: Restrict)
+
+  @@unique([orderRequestId, variantId])
+  @@index([orderRequestId])
 }
