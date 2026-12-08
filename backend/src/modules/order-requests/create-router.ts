@@ -1,4 +1,4 @@
-
+import { buildSellerTelegramUrl } from '../telegram/seller-link.js'
 import { Router } from 'express'
 import { OrderQuoteError } from '../orders/pricing.js'
 
@@ -19,6 +19,11 @@ function serializeOrderRequest(
     id: request.id,
     requestNumber: request.requestNumber,
     status: request.status,
+    
+    telegramUrl: buildSellerTelegramUrl(
+    request.requestNumber,
+    process.env.TELEGRAM_SELLER_USERNAME,
+  ),
 
     currency: 'RUB',
     subtotalKop: request.subtotal,
