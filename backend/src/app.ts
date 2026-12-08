@@ -1,3 +1,4 @@
+import { orderRequestsCreateRouter } from './modules/order-requests/create-router.js'
 import { adminOrdersRouter } from './modules/orders/admin-router.js'
 import { ordersCreateRouter } from './modules/orders/create-router.js'
 import { ordersQuoteRouter } from './modules/orders/quote-router.js'
@@ -32,6 +33,7 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api', publicRouter)
 app.use('/api/orders', ordersQuoteRouter)
 app.use('/api/orders', ordersCreateRouter)
+app.use('/api/order-requests', orderRequestsCreateRouter)
 app.use('/api/admin/orders', adminOrdersRouter)
 app.use('/api/admin', adminRouter)
 
