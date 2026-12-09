@@ -19,6 +19,7 @@ import type {
 
 import OrderRequestSuccess from './OrderRequestSuccess'
 import type { CreatedOrderRequest } from './api/orderRequests'
+import type { TelegramRequestLine } from './telegram'
 
 const INTENT_STORAGE_KEY = 'odd-checkout-intent-v1'
 const RECEIPT_STORAGE_KEY = 'odd-checkout-receipt-v1'
@@ -34,6 +35,10 @@ type StoredIntent = {
 
 type StoredReceipt = {
   order: CreatedOrder
+}
+
+type StoredTelegramReceipt = CreatedOrderRequest & {
+  items: TelegramRequestLine[]
 }
 
 const formatRub = (kopecks: number): string =>
@@ -88,7 +93,8 @@ function readReceipt(): CreatedOrder | null {
   return null
 }
 
-function readTelegramReceipt(): CreatedOrderRequest | null {
+
+function readTelegramReceipt(): StoredTelegramReceipt | null {
   try {
     const raw = sessionStorage.getItem(TELEGRAM_RECEIPT_KEY)
     if (!raw) return null
@@ -111,16 +117,32 @@ function readTelegramReceipt(): CreatedOrderRequest | null {
       !('totalKop' in data) ||
       typeof data.totalKop !== 'number' ||
       !Number.isSafeInteger(data.totalKop) ||
-      data.totalKop < 0
+      data.totalKop < 0 ||
+      !('items' in data) ||
+      !Array.isArray(data.items) ||
+      !data.items.every(
+        (item: unknown) =>
+          item !== null &&
+          typeof item === 'object' &&
+          'name' in item &&
+          typeof item.name === 'string' &&
+          'size' in item &&
+          (item.size === null || typeof item.size === 'string') &&
+          'quantity' in item &&
+          typeof item.quantity === 'number' &&
+          Number.isSafeInteger(item.quantity) &&
+          item.quantity > 0,
+      )
     ) {
       return null
     }
 
-    return data as CreatedOrderRequest
+    return data as StoredTelegramReceipt
   } catch {
     return null
   }
 }
+
 
 function fingerprintFor(
   lines: CheckoutItem[],
@@ -173,9 +195,8 @@ export default function CheckoutPage({
   const submittingRef = useRef(false)
   const [intent, setIntent] = useState<StoredIntent | null>(readIntent)
   const [receipt, setReceipt] = useState<CreatedOrder | null>(readReceipt)
-  const [telegramReceipt] = useState<CreatedOrderRequest | null>(
-  readTelegramReceipt,
-)
+  const [telegramReceipt] =
+  useState<StoredTelegramReceipt | null>(readTelegramReceipt)
 
   const orderLines = useMemo(() => items.flatMap((item) => {
     const variant = item.product.variants?.find(
@@ -330,6 +351,7 @@ export default function CheckoutPage({
           <OrderRequestSuccess
             requestNumber={telegramReceipt.requestNumber}
             estimatedTotalKop={telegramReceipt.totalKop}
+            items={telegramReceipt.items}
           />
         ) : showReceipt && receipt ? (
           <section aria-label="Order confirmation" className="mt-10 max-w-2xl space-y-5">
