@@ -18,12 +18,17 @@ import type {
 } from './api/orders'
 
 import OrderRequestSuccess from './OrderRequestSuccess'
-import type { CreatedOrderRequest } from './api/orderRequests'
+import { createOrderRequest } from './api/orderRequests'
+import type {
+  CreatedOrderRequest,
+  CreateOrderRequestPayload,
+} from './api/orderRequests'
 import type { TelegramRequestLine } from './telegram'
 
 const INTENT_STORAGE_KEY = 'odd-checkout-intent-v1'
 const RECEIPT_STORAGE_KEY = 'odd-checkout-receipt-v1'
 const TELEGRAM_RECEIPT_KEY = 'odd-telegram-request-receipt-v1'
+const TELEGRAM_INTENT_KEY = 'odd-telegram-request-intent-v1'
 
 const TELEGRAM_CHECKOUT_ENABLED =
   import.meta.env.VITE_TELEGRAM_CHECKOUT_ENABLED === 'true'
@@ -39,6 +44,11 @@ type StoredReceipt = {
 
 type StoredTelegramReceipt = CreatedOrderRequest & {
   items: TelegramRequestLine[]
+}
+
+type StoredTelegramIntent = {
+  fingerprint: string
+  request: CreateOrderRequestPayload
 }
 
 const formatRub = (kopecks: number): string =>
@@ -144,6 +154,34 @@ function readTelegramReceipt(): StoredTelegramReceipt | null {
 }
 
 
+function readTelegramIntent(): StoredTelegramIntent | null {
+  try {
+    const raw = sessionStorage.getItem(TELEGRAM_INTENT_KEY)
+    if (!raw) return null
+
+    const data: unknown = JSON.parse(raw)
+
+    if (
+      data &&
+      typeof data === 'object' &&
+      'fingerprint' in data &&
+      typeof data.fingerprint === 'string' &&
+      'request' in data &&
+      data.request &&
+      typeof data.request === 'object' &&
+      'idempotencyKey' in data.request &&
+      typeof data.request.idempotencyKey === 'string'
+    ) {
+      return data as StoredTelegramIntent
+    }
+  } catch {
+    // Storage may be unavailable.
+  }
+
+  return null
+}
+
+
 function fingerprintFor(
   lines: CheckoutItem[],
   deliveryMethod: DeliveryMethod,
@@ -195,8 +233,10 @@ export default function CheckoutPage({
   const submittingRef = useRef(false)
   const [intent, setIntent] = useState<StoredIntent | null>(readIntent)
   const [receipt, setReceipt] = useState<CreatedOrder | null>(readReceipt)
-  const [telegramReceipt] =
+  const [telegramReceipt, setTelegramReceipt] =
   useState<StoredTelegramReceipt | null>(readTelegramReceipt)
+  const [telegramIntent, setTelegramIntent] =
+  useState<StoredTelegramIntent | null>(readTelegramIntent)
 
   const orderLines = useMemo(() => items.flatMap((item) => {
     const variant = item.product.variants?.find(
@@ -214,6 +254,21 @@ export default function CheckoutPage({
     () => fingerprintFor(orderLines, deliveryMethod),
     [orderLines, deliveryMethod],
   )
+
+  const telegramFingerprint = useMemo(
+    () =>
+      JSON.stringify({
+        cart: fingerprint,
+        customerName: customerName.trim(),
+        deliveryCity: deliveryCity.trim(),
+      }),
+    [fingerprint, customerName, deliveryCity],
+  )
+
+  const previousTelegramAttemptChanged =
+    telegramIntent !== null &&
+    telegramIntent.fingerprint !== telegramFingerprint
+
   const payloadValid =
     catalogReady &&
     !catalogError &&
@@ -232,7 +287,6 @@ export default function CheckoutPage({
   const showTelegramReceipt =
     TELEGRAM_CHECKOUT_ENABLED &&
     telegramReceipt !== null &&
-    catalogReady &&
     items.length === 0
   const previousAttemptChanged =
     intent !== null && intent.fingerprint !== fingerprint
@@ -314,6 +368,116 @@ export default function CheckoutPage({
       setSubmitting(false)
     }
   }
+
+
+async function submitTelegramRequest() {
+  if (
+    !TELEGRAM_CHECKOUT_ENABLED ||
+    submittingRef.current ||
+    !payloadValid ||
+    !displayedQuote ||
+    loadingQuote ||
+    quoteError ||
+    previousTelegramAttemptChanged
+  ) {
+    return
+  }
+
+  submittingRef.current = true
+  setSubmitting(true)
+  setSubmitError(null)
+
+  try {
+    let current = telegramIntent
+
+    if (!current) {
+      const request: CreateOrderRequestPayload = {
+        idempotencyKey: window.crypto.randomUUID(),
+        items: orderLines,
+        deliveryMethod,
+        ...(customerName.trim()
+          ? { customerName: customerName.trim() }
+          : {}),
+        ...(deliveryCity.trim()
+          ? { deliveryCity: deliveryCity.trim() }
+          : {}),
+      }
+
+      current = {
+        fingerprint: telegramFingerprint,
+        request,
+      }
+
+      // Сначала сохраняем ключ, затем отправляем запрос.
+      // Если сохранение не удалось, запрос не отправляем.
+      sessionStorage.setItem(
+        TELEGRAM_INTENT_KEY,
+        JSON.stringify(current),
+      )
+
+      setTelegramIntent(current)
+    }
+
+    const result = await createOrderRequest(current.request)
+
+    // Проверяем критичные поля ответа перед очисткой корзины.
+    if (
+      !result ||
+      typeof result.id !== 'string' ||
+      !Number.isSafeInteger(result.requestNumber) ||
+      result.requestNumber <= 0 ||
+      typeof result.status !== 'string' ||
+      !Number.isSafeInteger(result.totalKop) ||
+      !Array.isArray(result.items) ||
+      !result.items.every(
+        (item) =>
+          typeof item.name === 'string' &&
+          (item.size === null || typeof item.size === 'string') &&
+          Number.isSafeInteger(item.quantity) &&
+          item.quantity > 0,
+      )
+    ) {
+      throw new Error('Invalid order request response')
+    }
+
+    const savedReceipt: StoredTelegramReceipt = {
+      ...result,
+      items: result.items,
+    }
+
+    // Сохраняем подтверждённую заявку до очистки корзины.
+    sessionStorage.setItem(
+      TELEGRAM_RECEIPT_KEY,
+      JSON.stringify(savedReceipt),
+    )
+
+    setTelegramReceipt(savedReceipt)
+    clearCart()
+
+    try {
+      sessionStorage.removeItem(TELEGRAM_INTENT_KEY)
+    } catch {
+      // Заявка уже создана и сохранена.
+    }
+
+    setTelegramIntent(null)
+  } catch (error) {
+    if (error instanceof OrderApiError) {
+      setSubmitError(
+        `Request failed (${error.status}): ${error.message}`,
+      )
+    } else {
+      setSubmitError(
+        'Could not confirm the request. It may have been saved. ' +
+        'Retry without changing the details to reuse the same request key.',
+      )
+    }
+  } finally {
+    submittingRef.current = false
+    setSubmitting(false)
+  }
+}
+
 
   function discardPreviousAttempt() {
     if (submittingRef.current) return
@@ -555,6 +719,37 @@ export default function CheckoutPage({
                 </div>
               )}
 
+              {TELEGRAM_CHECKOUT_ENABLED && previousTelegramAttemptChanged && (
+                <div
+                  role="alert"
+                  className="mt-6 border border-amber-400 p-4 text-sm"
+                >
+                  <p>
+                    A previous request used different items or customer details.
+                    It may already have been saved. Check it before starting
+                    a new request.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (submittingRef.current) return
+
+                      try {
+                        sessionStorage.removeItem(TELEGRAM_INTENT_KEY)
+                        setTelegramIntent(null)
+                        setSubmitError(null)
+                      } catch {
+                        setSubmitError('Could not clear the previous attempt.')
+                      }
+                    }}
+                    className="mt-4 font-black uppercase underline underline-offset-4"
+                  >
+                    START A NEW REQUEST
+                  </button>
+                </div>
+              )}
+              
               {submitError && (
                 <p role="alert" className="mt-5 text-sm text-red-300">
                   {submitError}
@@ -564,25 +759,35 @@ export default function CheckoutPage({
               <button
                 type="button"
                 onClick={() => {
-                  if (!TELEGRAM_CHECKOUT_ENABLED) {
+                  if (TELEGRAM_CHECKOUT_ENABLED) {
+                    void submitTelegramRequest()
+                  } else {
                     void submitOrder()
                   }
                 }}
                 disabled={
-                  submitting || loadingQuote || !displayedQuote ||
-                  TELEGRAM_CHECKOUT_ENABLED || Boolean(quoteError) || previousAttemptChanged
+                  submitting ||
+                  loadingQuote ||
+                  !displayedQuote ||
+                  Boolean(quoteError) ||
+                  (TELEGRAM_CHECKOUT_ENABLED
+                    ? previousTelegramAttemptChanged
+                    : previousAttemptChanged)
                 }
                 className="mt-8 min-h-[54px] w-full bg-white px-4 py-4 text-base font-black uppercase text-black enabled:hover:bg-neutral-300 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {TELEGRAM_CHECKOUT_ENABLED
-                  ? 'TELEGRAM CHECKOUT COMING SOON'
+                  ? submitting
+                    ? 'CREATING REQUEST...'
+                    : 'CREATE TELEGRAM REQUEST'
                   : submitting
                     ? 'CREATING RESERVATION...'
                     : 'RESERVE ITEMS (TEST)'}
               </button>
               <p className="mt-4 text-xs uppercase leading-relaxed text-neutral-400">
-                Creates an unpaid order with a 15-minute inventory reservation.
-                No payment is taken and delivery is not booked.
+                {TELEGRAM_CHECKOUT_ENABLED
+                  ? 'Creates a request without reserving items. After that, open Telegram and send your message to the seller.'
+                  : 'Creates an unpaid order with a 15-minute inventory reservation. No payment is taken.'}
               </p>
               <Link to="/cart" className="mt-6 inline-block text-sm font-bold uppercase underline">
                 EDIT BAG

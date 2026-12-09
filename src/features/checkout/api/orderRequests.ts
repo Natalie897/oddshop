@@ -6,15 +6,38 @@ export interface CreateOrderRequestPayload {
   idempotencyKey: string
   items: CheckoutItem[]
   deliveryMethod: DeliveryMethod
+
   customerName?: string
+  customerPhone?: string
+  customerEmail?: string
+
   deliveryCity?: string
+  deliveryType?: 'pickup' | 'courier'
+  deliveryAddress?: string
+  pickupPointId?: string
 }
 
 export interface CreatedOrderRequest {
   id: string
   requestNumber: number
   status: string
+
+  currency: string
+  subtotalKop: number
+  discountTotalKop: number
+  deliveryPriceKop: number
   totalKop: number
+
+  deliveryMethod: DeliveryMethod
+  createdAt: string
+
+  items: Array<CheckoutItem & {
+    name: string
+    size: string | null
+    unitPriceKop: number
+    discountKop: number
+    lineTotalKop: number
+  }>
 }
 
 const API_BASE_URL = (
