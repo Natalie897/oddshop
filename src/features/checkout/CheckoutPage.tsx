@@ -252,7 +252,7 @@ export default function CheckoutPage({
       active = false
       controller.abort()
     }
-  }, [fingerprint, payloadValid, showReceipt, deliveryMethod, orderLines])
+  }, [fingerprint, payloadValid, showReceipt, showTelegramReceipt, deliveryMethod, orderLines])
 
   async function submitOrder() {
     if (
