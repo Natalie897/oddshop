@@ -15,7 +15,6 @@ export interface CreatedOrderRequest {
   requestNumber: number
   status: string
   totalKop: number
-  telegramUrl: string
 }
 
 const API_BASE_URL = (

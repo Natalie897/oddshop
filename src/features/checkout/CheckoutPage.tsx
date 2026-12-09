@@ -95,7 +95,9 @@ function readTelegramReceipt(): CreatedOrderRequest | null {
 
     const data: unknown = JSON.parse(raw)
 
-    if (!data || typeof data !== 'object') return null
+    if (!data || typeof data !== 'object') {
+      return null
+    }
 
     if (
       !('id' in data) ||
@@ -104,21 +106,12 @@ function readTelegramReceipt(): CreatedOrderRequest | null {
       typeof data.requestNumber !== 'number' ||
       !Number.isSafeInteger(data.requestNumber) ||
       data.requestNumber <= 0 ||
+      !('status' in data) ||
+      typeof data.status !== 'string' ||
       !('totalKop' in data) ||
       typeof data.totalKop !== 'number' ||
       !Number.isSafeInteger(data.totalKop) ||
-      data.totalKop < 0 ||
-      !('telegramUrl' in data) ||
-      typeof data.telegramUrl !== 'string'
-    ) {
-      return null
-    }
-
-    const url = new URL(data.telegramUrl)
-
-    if (
-      url.protocol !== 'https:' ||
-      !['t.me', 'telegram.me'].includes(url.hostname)
+      data.totalKop < 0
     ) {
       return null
     }
@@ -337,7 +330,6 @@ export default function CheckoutPage({
           <OrderRequestSuccess
             requestNumber={telegramReceipt.requestNumber}
             estimatedTotalKop={telegramReceipt.totalKop}
-            telegramUrl={telegramReceipt.telegramUrl}
           />
         ) : showReceipt && receipt ? (
           <section aria-label="Order confirmation" className="mt-10 max-w-2xl space-y-5">

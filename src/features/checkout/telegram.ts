@@ -31,9 +31,9 @@ export function buildTelegramMessage({
     '',
     `Заявка №${requestNumber}`,
     '',
-    'Товары:',
-    ...productLines,
-    '',
+    ...(productLines.length > 0
+        ? ['Товары:', ...productLines, '']
+        : []),
     `Предварительная сумма: ${total}`,
     '',
     'Подскажите, пожалуйста, как подтвердить заказ?',

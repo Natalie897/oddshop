@@ -1,11 +1,20 @@
 
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  buildTelegramMessage,
+  buildTelegramUrl,
+} from './telegram'
+import type { TelegramRequestLine } from './telegram'
 
 interface OrderRequestSuccessProps {
   requestNumber: number
   estimatedTotalKop: number
-  telegramUrl: string
+  items?: TelegramRequestLine[]
 }
+
+const SELLER_USERNAME =
+  import.meta.env.VITE_SELLER_TELEGRAM_USERNAME ?? ''
 
 const formatRub = (kopecks: number): string =>
   `${new Intl.NumberFormat('ru-RU', {
@@ -16,8 +25,32 @@ const formatRub = (kopecks: number): string =>
 export default function OrderRequestSuccess({
   requestNumber,
   estimatedTotalKop,
-  telegramUrl,
+  items = [],
 }: OrderRequestSuccessProps) {
+  const [copyStatus, setCopyStatus] = useState<
+    'idle' | 'copied' | 'error'
+  >('idle')
+
+  const message = buildTelegramMessage({
+    requestNumber,
+    totalKop: estimatedTotalKop,
+    items,
+  })
+
+  const telegramUrl = buildTelegramUrl(
+    SELLER_USERNAME,
+    message,
+  )
+
+  async function copyMessage() {
+    try {
+      await navigator.clipboard.writeText(message)
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('error')
+    }
+  }
+
   return (
     <section
       aria-labelledby="request-success-title"
@@ -60,38 +93,73 @@ export default function OrderRequestSuccess({
         </div>
       </dl>
 
-      <div className="space-y-4">
-        <p className="text-sm uppercase leading-relaxed text-neutral-300">
-          Continue in Telegram to discuss payment and delivery
-          with the seller.
-        </p>
+      <p className="text-sm uppercase leading-relaxed text-neutral-300">
+        Send your request to our seller in Telegram to
+        confirm availability, payment and delivery.
+      </p>
 
-        <a
-          href={telegramUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex min-h-14 w-full items-center justify-center bg-white px-6 py-4 text-center text-base font-black uppercase text-black transition-colors hover:bg-neutral-300"
+      <div className="space-y-3">
+        {telegramUrl ? (
+          <a
+            href={telegramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-14 items-center justify-center bg-white px-6 py-4 text-center text-base font-black uppercase text-black hover:bg-neutral-300"
+          >
+            OPEN TELEGRAM ↗
+          </a>
+        ) : (
+          <p role="status" className="text-sm uppercase text-amber-300">
+            Seller Telegram is not configured yet.
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={() => void copyMessage()}
+          className="min-h-14 w-full border border-white px-6 py-4 text-base font-black uppercase text-white hover:bg-neutral-800"
         >
-          Continue in Telegram ↗
-        </a>
+          {copyStatus === 'copied'
+            ? 'COPIED!'
+            : 'COPY REQUEST TEXT'}
+        </button>
 
-        <p className="text-xs uppercase leading-relaxed text-neutral-400">
-          Telegram will open in a new tab or app.
-          Please send your message to the seller.
-        </p>
-
-        <p className="text-xs uppercase leading-relaxed text-amber-300">
-          This is a request, not a confirmed order.
-          Items are not reserved yet.
-          Final delivery cost will be confirmed by the seller.
-        </p>
+        {copyStatus === 'error' && (
+          <p role="alert" className="text-sm text-amber-300">
+            Could not copy automatically. Select and copy
+            the text below.
+          </p>
+        )}
       </div>
+
+      <div>
+        <label
+          htmlFor="telegram-request-message"
+          className="text-sm font-bold uppercase text-neutral-400"
+        >
+          Your message
+        </label>
+
+        <textarea
+          id="telegram-request-message"
+          readOnly
+          value={message}
+          rows={9}
+          className="mt-3 w-full resize-y border border-neutral-700 bg-neutral-950 p-4 text-sm leading-relaxed text-white"
+        />
+      </div>
+
+      <p className="text-xs uppercase leading-relaxed text-amber-300">
+        This is a request, not a confirmed order.
+        Items are not reserved yet. Final delivery cost
+        will be confirmed by the seller.
+      </p>
 
       <Link
         to="/"
-        className="inline-block text-sm font-bold uppercase underline underline-offset-4 hover:text-neutral-300"
+        className="inline-block text-sm font-bold uppercase underline underline-offset-4"
       >
-        Continue shopping
+        CONTINUE SHOPPING
       </Link>
     </section>
   )
