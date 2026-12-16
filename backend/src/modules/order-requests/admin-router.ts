@@ -1,3 +1,4 @@
+import { confirmOrderRequest } from './confirm-service.js'
 import {
   changeRequestStatus,
   AdminRequestError,
@@ -147,6 +148,26 @@ adminOrderRequestsRouter.post('/:id/cancel', async (req, res, next) => {
       req.params.id,
       'cancel',
     )
+
+    res.json({
+      request: serializeAdminRequest(request),
+    })
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.statusCode).json({
+        error: error.message,
+        code: error.code,
+      })
+      return
+    }
+
+    next(error)
+  }
+})
+
+adminOrderRequestsRouter.post('/:id/confirm', async (req, res, next) => {
+  try {
+    const request = await confirmOrderRequest(req.params.id)
 
     res.json({
       request: serializeAdminRequest(request),

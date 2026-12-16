@@ -146,6 +146,23 @@ describe.skipIf(process.env.RUN_ORDER_INTEGRATION !== '1')(
           where: { id: { in: ids } },
         })
 
+        const orders = await prisma.order.findMany({
+          where: {
+            items: { some: { productId } },
+          },
+          select: { id: true },
+        })
+
+        const orderIds = orders.map(order => order.id)
+
+        await prisma.orderItem.deleteMany({
+          where: { orderId: { in: orderIds } },
+        })
+
+        await prisma.order.deleteMany({
+          where: { id: { in: orderIds } },
+        })
+
         await prisma.productVariant.deleteMany({
           where: { productId },
         })
@@ -270,5 +287,329 @@ describe.skipIf(process.env.RUN_ORDER_INTEGRATION !== '1')(
       expect(saved).toBeNull()
       expect(await stock()).toBe(5)
     })
+
+    const adminPost = async (
+      id: string,
+      action = 'confirm',
+      authorized = true,
+    ) => {
+      const response = await fetch(
+        `${baseUrl}/api/admin/order-requests/${id}/${action}`,
+        {
+          method: 'POST',
+          headers: authorized
+            ? {
+                authorization: `Bearer ${process.env.ADMIN_TOKEN}`,
+              }
+            : {},
+        },
+      )
+
+      return {
+        status: response.status,
+        data: await response.json() as {
+          request?: {
+            id: string
+            status: string
+            orderId: string | null
+            totalKop: number
+          }
+          error?: string
+          code?: string
+        },
+      }
+    }
+
+    let variantSequence = 0
+
+    const makeVariant = async (quantity = 5) => {
+      const suffix = `T${++variantSequence}`
+
+      return prisma.productVariant.create({
+        data: {
+          productId,
+          sku: `${productId}-${suffix}`,
+          size: suffix,
+          priceRub: 5200,
+          stock: quantity,
+          active: true,
+        },
+      })
+    }
+
+    const getStock = async (id: string) => {
+      const variant = await prisma.productVariant.findUniqueOrThrow({
+        where: { id },
+      })
+
+      return variant.stock
+    }
+
+    const makeRequest = async (
+      items: Array<{ variantId: string; quantity: number }>,
+    ) => {
+      const result = await post({
+        idempotencyKey: createKey(),
+        deliveryMethod: 'cdek',
+        customerName: 'Confirm Test Buyer',
+        deliveryCity: 'Moscow',
+        items: items.map(item => ({
+          productId,
+          ...item,
+        })),
+      })
+
+      expect(result.status).toBe(201)
+      expect(result.data.id).toBeTruthy()
+
+      return {
+        id: result.data.id!,
+        totalKop: result.data.totalKop,
+      }
+    }
+
+    it('confirms a request and reserves stock', async () => {
+      const variant = await makeVariant()
+
+      const request = await makeRequest([
+        { variantId: variant.id, quantity: 2 },
+      ])
+
+      const result = await adminPost(request.id)
+
+      expect(result.status).toBe(200)
+      expect(result.data.request?.status).toBe('CONFIRMED')
+      expect(result.data.request?.orderId).toBeTruthy()
+      expect(result.data.request?.totalKop).toBe(request.totalKop)
+      expect(await getStock(variant.id)).toBe(3)
+
+      const order = await prisma.order.findUniqueOrThrow({
+        where: { id: result.data.request!.orderId! },
+        include: { items: true },
+      })
+
+      expect(order.total).toBe(request.totalKop)
+      expect(order.customerName).toBe('Confirm Test Buyer')
+      expect(order.deliveryCity).toBe('Moscow')
+      expect(order.items).toHaveLength(1)
+      expect(order.items[0]!.quantity).toBe(2)
+      expect(order.items[0]!.reservationStatus).toBe('ACTIVE')
+    })
+
+    it('returns the same order on repeated confirmation', async () => {
+      const variant = await makeVariant()
+
+      const request = await makeRequest([
+        { variantId: variant.id, quantity: 2 },
+      ])
+
+      const first = await adminPost(request.id)
+      const second = await adminPost(request.id)
+
+      expect(first.status).toBe(200)
+      expect(second.status).toBe(200)
+      expect(first.data.request?.orderId).toBeTruthy()
+      expect(second.data.request?.orderId)
+        .toBe(first.data.request?.orderId)
+
+      expect(await getStock(variant.id)).toBe(3)
+
+      expect(await prisma.order.count({
+        where: {
+          items: { some: { variantId: variant.id } },
+        },
+      })).toBe(1)
+    })
+
+    it('handles concurrent confirmation', async () => {
+      const variant = await makeVariant()
+
+      const request = await makeRequest([
+        { variantId: variant.id, quantity: 2 },
+      ])
+
+      const results = await Promise.all([
+        adminPost(request.id),
+        adminPost(request.id),
+      ])
+
+      expect(results.map(result => result.status))
+        .toEqual([200, 200])
+
+      expect(results[0]!.data.request?.orderId).toBeTruthy()
+
+      expect(results[0]!.data.request?.orderId)
+        .toBe(results[1]!.data.request?.orderId)
+
+      expect(await getStock(variant.id)).toBe(3)
+
+      expect(await prisma.order.count({
+        where: {
+          items: { some: { variantId: variant.id } },
+        },
+      })).toBe(1)
+    })
+
+    it('prevents competing requests from overselling', async () => {
+      const variant = await makeVariant(1)
+
+      const first = await makeRequest([
+        { variantId: variant.id, quantity: 1 },
+      ])
+
+      const second = await makeRequest([
+        { variantId: variant.id, quantity: 1 },
+      ])
+
+      const results = await Promise.all([
+        adminPost(first.id),
+        adminPost(second.id),
+      ])
+
+      expect(results.map(result => result.status).sort())
+        .toEqual([200, 409])
+
+      const rejected = results.find(result => result.status === 409)
+
+      expect(rejected?.data.code).toBe('INSUFFICIENT_STOCK')
+      expect(await getStock(variant.id)).toBe(0)
+
+      const saved = await prisma.orderRequest.findMany({
+        where: { id: { in: [first.id, second.id] } },
+      })
+
+      expect(saved.map(request => request.status).sort())
+        .toEqual(['CONFIRMED', 'NEW'])
+
+      expect(await prisma.order.count({
+        where: {
+          items: { some: { variantId: variant.id } },
+        },
+      })).toBe(1)
+    })
+
+    it('rejects confirmation when stock has changed', async () => {
+      const variant = await makeVariant(2)
+
+      const request = await makeRequest([
+        { variantId: variant.id, quantity: 2 },
+      ])
+
+      await prisma.productVariant.update({
+        where: { id: variant.id },
+        data: { stock: 1 },
+      })
+
+      const result = await adminPost(request.id)
+
+      expect(result.status).toBe(409)
+      expect(result.data.code).toBe('INSUFFICIENT_STOCK')
+      expect(await getStock(variant.id)).toBe(1)
+
+      const saved = await prisma.orderRequest.findUniqueOrThrow({
+        where: { id: request.id },
+      })
+
+      expect(saved.status).toBe('NEW')
+      expect(saved.orderId).toBeNull()
+      expect(saved.confirmedAt).toBeNull()
+    })
+
+    it('rolls back all reservations when a later item fails', async () => {
+      const variants = [
+        await makeVariant(),
+        await makeVariant(),
+      ].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+
+      const first = variants[0]!
+      const second = variants[1]!
+
+      const request = await makeRequest([
+        { variantId: first.id, quantity: 2 },
+        { variantId: second.id, quantity: 2 },
+      ])
+
+      await prisma.productVariant.update({
+        where: { id: second.id },
+        data: { stock: 0 },
+      })
+
+      const result = await adminPost(request.id)
+
+      expect(result.status).toBe(409)
+      expect(result.data.code).toBe('INSUFFICIENT_STOCK')
+
+      expect(await getStock(first.id)).toBe(5)
+      expect(await getStock(second.id)).toBe(0)
+
+      const saved = await prisma.orderRequest.findUniqueOrThrow({
+        where: { id: request.id },
+      })
+
+      expect(saved.status).toBe('NEW')
+      expect(saved.orderId).toBeNull()
+      expect(saved.confirmedAt).toBeNull()
+
+      expect(await prisma.order.count({
+        where: {
+          items: {
+            some: {
+              variantId: { in: [first.id, second.id] },
+            },
+          },
+        },
+      })).toBe(0)
+    })
+
+    it('rejects confirmation of a cancelled request', async () => {
+      const variant = await makeVariant()
+
+      const request = await makeRequest([
+        { variantId: variant.id, quantity: 1 },
+      ])
+
+      const cancelled = await adminPost(request.id, 'cancel')
+
+      expect(cancelled.status).toBe(200)
+      expect(cancelled.data.request?.status).toBe('CANCELLED')
+
+      const result = await adminPost(request.id)
+
+      expect(result.status).toBe(409)
+      expect(result.data.code).toBe('INVALID_STATUS')
+      expect(await getStock(variant.id)).toBe(5)
+    })
+
+    it('returns 404 for a missing request', async () => {
+      const result = await adminPost(randomUUID())
+
+      expect(result.status).toBe(404)
+      expect(result.data.code).toBe('REQUEST_NOT_FOUND')
+    })
+
+    it('rejects confirmation without authorization', async () => {
+      const variant = await makeVariant()
+
+      const request = await makeRequest([
+        { variantId: variant.id, quantity: 1 },
+      ])
+
+      const result = await adminPost(
+        request.id,
+        'confirm',
+        false,
+      )
+
+      expect(result.status).toBe(401)
+      expect(await getStock(variant.id)).toBe(5)
+
+      const saved = await prisma.orderRequest.findUniqueOrThrow({
+        where: { id: request.id },
+      })
+
+      expect(saved.status).toBe('NEW')
+      expect(saved.orderId).toBeNull()
+    })
+
   },
 )
