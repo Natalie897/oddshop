@@ -45,6 +45,9 @@ function serializeAdminRequest(request: AdminOrderRequest) {
     requestNumber: request.requestNumber,
     status: request.status,
     orderId: request.orderId,
+    orderStatus: request.order?.status ?? null,
+    paymentStatus: request.order?.paymentStatus ?? null,
+    expiresAt: request.order?.expiresAt ?? null,
 
     customerName: request.customerName,
     customerPhone: request.customerPhone,
@@ -94,6 +97,9 @@ adminOrderRequestsRouter.get('/', async (req, res) => {
       deliveryMethod: request.deliveryMethod,
       createdAt: request.createdAt,
       orderId: request.orderId,
+      orderStatus: request.order?.status ?? null,
+      paymentStatus: request.order?.paymentStatus ?? null,
+      expiresAt: request.order?.expiresAt ?? null,
       itemCount: request.items.reduce(
         (sum, item) => sum + item.quantity,
         0,

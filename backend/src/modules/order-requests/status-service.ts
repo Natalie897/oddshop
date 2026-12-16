@@ -39,6 +39,13 @@ export async function changeRequestStatus(
     const request = await tx.orderRequest.findUnique({
       where: { id },
       include: {
+        order: {
+          select: {
+            status: true,
+            paymentStatus: true,
+            expiresAt: true,
+          },
+        },
         items: {
           orderBy: { variantId: 'asc' },
         },

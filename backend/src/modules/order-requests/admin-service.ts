@@ -26,6 +26,13 @@ export async function listOrderRequests(input: ListOrderRequestsInput) {
       deliveryMethod: true,
       createdAt: true,
       orderId: true,
+      order: {
+        select: {
+          status: true,
+          paymentStatus: true,
+          expiresAt: true,
+        },
+      },
       items: {
         select: { quantity: true },
       },
@@ -47,6 +54,13 @@ export async function getOrderRequest(id: string) {
   return prisma.orderRequest.findUnique({
     where: { id },
     include: {
+      order: {
+        select: {
+          status: true,
+          paymentStatus: true,
+          expiresAt: true,
+        },
+      },
       items: {
         orderBy: { variantId: 'asc' },
       },

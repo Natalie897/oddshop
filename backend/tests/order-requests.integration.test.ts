@@ -1010,5 +1010,122 @@ describe.skipIf(process.env.RUN_ORDER_INTEGRATION !== '1')(
       expect(await getStock(fixture.variantId)).toBe(3)
     })
 
+
+    const readAdminRequest = async (id: string) => {
+      const response = await fetch(
+        `${baseUrl}/api/admin/order-requests/${id}`,
+        {
+          headers: {
+            authorization: `Bearer ${process.env.ADMIN_TOKEN}`,
+          },
+        },
+      )
+
+      expect(response.status).toBe(200)
+
+      const data = await response.json() as {
+        request: {
+          id: string
+          status: string
+          orderId: string | null
+          orderStatus: string | null
+          paymentStatus: string | null
+          expiresAt: string | null
+        }
+      }
+
+      return data.request
+    }
+
+    it('exposes null order fields before confirmation', async () => {
+      const variant = await makeVariant()
+
+      const request = await makeRequest([
+        { variantId: variant.id, quantity: 2 },
+      ])
+
+      const saved = await readAdminRequest(request.id)
+
+      expect(saved).toMatchObject({
+        status: 'NEW',
+        orderId: null,
+        orderStatus: null,
+        paymentStatus: null,
+        expiresAt: null,
+      })
+    })
+
+    it('exposes reservation and payment state in admin responses', async () => {
+      const fixture = await makeConfirmedOrder()
+
+      const confirmed = await readAdminRequest(fixture.requestId)
+
+      expect(confirmed).toMatchObject({
+        status: 'CONFIRMED',
+        orderId: fixture.orderId,
+        orderStatus: 'NEW',
+        paymentStatus: 'NOT_STARTED',
+      })
+
+      expect(confirmed.expiresAt).not.toBeNull()
+      expect(Date.parse(confirmed.expiresAt!))
+        .toBeGreaterThan(Date.now())
+
+      expect((await orderAction(fixture.orderId)).status)
+        .toBe(200)
+
+      const paid = await readAdminRequest(fixture.requestId)
+
+      expect(paid).toMatchObject({
+        status: 'CONFIRMED',
+        orderStatus: 'PAID',
+        paymentStatus: 'SUCCEEDED',
+        expiresAt: confirmed.expiresAt,
+      })
+
+      const response = await fetch(
+        `${baseUrl}/api/admin/order-requests?status=CONFIRMED&limit=100`,
+        {
+          headers: {
+            authorization: `Bearer ${process.env.ADMIN_TOKEN}`,
+          },
+        },
+      )
+
+      expect(response.status).toBe(200)
+
+      const data = await response.json() as {
+        items: Array<{ id: string }>
+      }
+
+      expect(
+        data.items.find(item => item.id === fixture.requestId),
+      ).toMatchObject({
+        orderId: fixture.orderId,
+        orderStatus: 'PAID',
+        paymentStatus: 'SUCCEEDED',
+        expiresAt: confirmed.expiresAt,
+      })
+    })
+
+    it('exposes cancelled order state in admin detail', async () => {
+      const fixture = await makeConfirmedOrder()
+
+      expect(
+        (await orderAction(fixture.orderId, 'cancel')).status,
+      ).toBe(200)
+
+      const saved = await readAdminRequest(fixture.requestId)
+
+      expect(saved).toMatchObject({
+        status: 'CANCELLED',
+        orderId: fixture.orderId,
+        orderStatus: 'CANCELLED',
+        paymentStatus: 'NOT_STARTED',
+      })
+
+      expect(await getStock(fixture.variantId)).toBe(5)
+    })
+
   },
 )

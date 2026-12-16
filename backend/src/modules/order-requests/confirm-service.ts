@@ -19,6 +19,13 @@ export async function confirmOrderRequest(id: string) {
     const request = await tx.orderRequest.findUnique({
       where: { id },
       include: {
+        order: {
+          select: {
+            status: true,
+            paymentStatus: true,
+            expiresAt: true,
+          },
+        },
         items: {
           orderBy: { variantId: 'asc' },
         },
@@ -122,6 +129,13 @@ export async function confirmOrderRequest(id: string) {
       where: { id },
       data: { orderId: order.id },
       include: {
+        order: {
+          select: {
+            status: true,
+            paymentStatus: true,
+            expiresAt: true,
+          },
+        },
         items: {
           orderBy: { variantId: 'asc' },
         },
