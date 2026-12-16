@@ -27,9 +27,9 @@ export function buildTelegramMessage({
   })
 
   return [
-    'Здравствуйте! Хочу оформить заявку в ODD.',
+    'Здравствуйте! Хочу оформить заказ в ODD.',
     '',
-    `Заявка №${requestNumber}`,
+    `Заказ №${requestNumber}`,
     '',
     ...(productLines.length > 0
         ? ['Товары:', ...productLines, '']

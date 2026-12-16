@@ -1,4 +1,5 @@
 
+import { useLanguage } from '../../i18n/LanguageContext'
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
@@ -20,6 +21,7 @@ const socialLinks = [
 export default function Footer({
   theme = 'light',
 }: FooterProps) {
+  const { t } = useLanguage()
   const isDark = theme === 'dark'
 
   const linkClass =
@@ -62,13 +64,13 @@ export default function Footer({
                 : 'text-neutral-600')
             }
           >
-            WEAR WHAT MOVES YOU.
+            {t("WEAR WHAT MOVES YOU.", "НОСИ ТО, ЧТО ДВИГАЕТ ТЕБЯ.")}
           </p>
         </div>
 
         {/* NAVIGATION AND SOCIALS */}
         <nav
-          aria-label="Footer navigation"
+          aria-label={t("Footer navigation", "Навигация внизу страницы")}
           className={
             'mt-9 flex flex-wrap items-center gap-x-7 gap-y-4 border-t pt-6 sm:mt-10 ' +
             (isDark
@@ -81,7 +83,7 @@ export default function Footer({
             className={linkClass}
             onClick={scrollToTop}
           >
-            ALL PRODUCTS
+            {t("ALL PRODUCTS", "ВСЕ ТОВАРЫ")}
           </Link>
 
           <Link
@@ -89,7 +91,7 @@ export default function Footer({
             className={linkClass}
             onClick={scrollToTop}
           >
-            CAMPAIGNS
+            {t("CAMPAIGNS", "КАМПАНИИ")}
           </Link>
 
           <Link
@@ -105,8 +107,11 @@ export default function Footer({
             className={linkClass}
             onClick={scrollToTop}
           >
-            SHIPPING & RETURNS
+            {t("SHIPPING & RETURNS", "ДОСТАВКА И ВОЗВРАТ")}
           </Link>
+
+          <Link to="/privacy" className={linkClass} onClick={scrollToTop}>{t('PRIVACY POLICY', 'ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ')}</Link>
+          <Link to="/offer" className={linkClass} onClick={scrollToTop}>{t('PUBLIC OFFER', 'ПУБЛИЧНАЯ ОФЕРТА')}</Link>
 
           {socialLinks.map((social) => (
             <a

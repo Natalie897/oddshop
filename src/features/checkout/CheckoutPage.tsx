@@ -1,3 +1,4 @@
+import { useLanguage, productName } from '../../i18n/LanguageContext'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -213,6 +214,7 @@ export default function CheckoutPage({
 }: {
   catalogError?: string | null
 }) {
+  const { language, t } = useLanguage()
   const items = useCartStore((state) => state.items)
   const catalogReady = useCartStore((state) => state.catalogReady)
   const canCheckout = useCartStore(selectCanCheckout)
@@ -493,23 +495,25 @@ async function submitTelegramRequest() {
   return (
     <main className="min-h-screen bg-black font-['Barlow_Condensed'] text-white">
       <div className="mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-8 sm:pt-12">
-        <Link
+        {!showTelegramReceipt && (<>
+<Link
           to="/cart"
           className="text-sm font-bold uppercase text-neutral-400 underline underline-offset-4 hover:text-white"
         >
-          ← BACK TO BAG
+          {t('BACK TO BAG', 'НАЗАД В КОРЗИНУ')}
         </Link>
 
         <header className="mt-8 border-b border-neutral-700 pb-6">
           <h1 className="text-[46px] font-black uppercase leading-none sm:text-7xl">
-            {showReceipt ? 'ORDER RESERVED.' : 'CHECKOUT.'}
+            {showReceipt ? t('ORDER RESERVED.', 'ЗАКАЗ ЗАРЕЗЕРВИРОВАН.') : t('CHECKOUT.', 'ОФОРМЛЕНИЕ ЗАКАЗА.')}
           </h1>
           <p className="mt-3 text-sm uppercase text-neutral-400">
             {showReceipt
-              ? 'Your reservation was saved.'
-              : 'Test reservation only — no payment or shipping details are collected.'}
+              ? t('Your reservation was saved.', 'Ваш резерв сохранён.')
+              : TELEGRAM_CHECKOUT_ENABLED ? t('Confirm your order with our seller in Telegram.', 'Подтвердите заказ с продавцом в Telegram.') : t('Test reservation only.', 'Тестовое резервирование.')}
           </p>
         </header>
+</>)}
 
         {showTelegramReceipt && telegramReceipt ? (
           <OrderRequestSuccess
@@ -519,22 +523,22 @@ async function submitTelegramRequest() {
           />
         ) : showReceipt && receipt ? (
           <section aria-label="Order confirmation" className="mt-10 max-w-2xl space-y-5">
-            <p className="text-xl font-black uppercase">RESERVATION CREATED</p>
+            <p className="text-xl font-black uppercase">{t('RESERVATION CREATED', 'РЕЗЕРВ СОЗДАН')}</p>
             <dl className="space-y-4 border border-neutral-700 p-6 text-sm sm:p-8">
               <div>
-                <dt className="uppercase text-neutral-400">ORDER ID</dt>
+                <dt className="uppercase text-neutral-400">{t('ORDER ID', 'НОМЕР ЗАКАЗА')}</dt>
                 <dd className="mt-1 break-all font-bold">{receipt.id}</dd>
               </div>
               <div>
-                <dt className="uppercase text-neutral-400">STATUS</dt>
+                <dt className="uppercase text-neutral-400">{t('STATUS', 'СТАТУС')}</dt>
                 <dd className="mt-1 font-bold uppercase">{receipt.status}</dd>
               </div>
               <div>
-                <dt className="uppercase text-neutral-400">TOTAL</dt>
+                <dt className="uppercase text-neutral-400">{t('TOTAL', 'ИТОГО')}</dt>
                 <dd className="mt-1 text-2xl font-black">{formatRub(receipt.totalKop)}</dd>
               </div>
               <div>
-                <dt className="uppercase text-neutral-400">RESERVATION EXPIRES</dt>
+                <dt className="uppercase text-neutral-400">{t('RESERVATION EXPIRES', 'РЕЗЕРВ ДЕЙСТВУЕТ ДО')}</dt>
                 <dd className="mt-1 font-bold">
                   {new Date(receipt.expiresAt).toLocaleString('ru-RU')}
                 </dd>
@@ -548,11 +552,11 @@ async function submitTelegramRequest() {
               to="/"
               className="inline-flex min-h-12 items-center justify-center bg-white px-7 text-sm font-black uppercase text-black"
             >
-              CONTINUE SHOPPING
+              {t('CONTINUE SHOPPING', 'ПРОДОЛЖИТЬ ПОКУПКИ')}
             </Link>
           </section>
         ) : !catalogReady ? (
-          <p role="status" className="py-16 text-sm uppercase">CHECKING PRODUCTS...</p>
+          <p role="status" className="py-16 text-sm uppercase">{t('CHECKING PRODUCTS...', 'ПРОВЕРЯЕМ ТОВАРЫ...')}</p>
         ) : catalogError ? (
           <p role="alert" className="py-16 text-sm uppercase text-red-300">
             Could not load the catalog. Please refresh before checkout.
@@ -563,14 +567,14 @@ async function submitTelegramRequest() {
               Your bag is empty or some items are unavailable. Review your bag.
             </p>
             <Link to="/cart" className="mt-6 inline-block font-bold uppercase underline">
-              REVIEW BAG
+              {t('REVIEW BAG', 'ПРОВЕРИТЬ КОРЗИНУ')}
             </Link>
           </section>
         ) : (
           <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
             <section>
               <h2 className="text-2xl font-black uppercase">
-                CONTACT DETAILS
+                {t('CONTACT DETAILS', 'КОНТАКТНЫЕ ДАННЫЕ')}
               </h2>
 
               <p className="mt-2 text-sm uppercase text-neutral-400">
@@ -581,7 +585,7 @@ async function submitTelegramRequest() {
               <div className="mt-6 grid gap-5">
                 <label className="block">
                   <span className="text-sm font-bold uppercase">
-                    YOUR NAME (OPTIONAL)
+                    {t('YOUR NAME (OPTIONAL)', 'ВАШЕ ИМЯ (НЕОБЯЗАТЕЛЬНО)')}
                   </span>
 
                   <input
@@ -591,14 +595,14 @@ async function submitTelegramRequest() {
                     value={customerName}
                     onChange={(event) => setCustomerName(event.target.value)}
                     disabled={submitting}
-                    placeholder="YOUR NAME"
+                    placeholder={t('YOUR NAME', 'ВАШЕ ИМЯ')}
                     className="mt-2 min-h-12 w-full border border-neutral-600 bg-black px-4 text-white outline-none focus:border-white"
                   />
                 </label>
 
                 <label className="block">
                   <span className="text-sm font-bold uppercase">
-                    YOUR CITY (OPTIONAL)
+                    {t('YOUR CITY (OPTIONAL)', 'ВАШ ГОРОД (НЕОБЯЗАТЕЛЬНО)')}
                   </span>
 
                   <input
@@ -608,14 +612,14 @@ async function submitTelegramRequest() {
                     value={deliveryCity}
                     onChange={(event) => setDeliveryCity(event.target.value)}
                     disabled={submitting}
-                    placeholder="YOUR CITY"
+                    placeholder={t('YOUR CITY', 'ВАШ ГОРОД')}
                     className="mt-2 min-h-12 w-full border border-neutral-600 bg-black px-4 text-white outline-none focus:border-white"
                   />
                 </label>
               </div>
 
               <h2 className="mt-10 text-2xl font-black uppercase">
-                DELIVERY METHOD
+                {t('DELIVERY METHOD', 'СПОСОБ ДОСТАВКИ')}
               </h2>
               <p className="mt-2 text-sm uppercase text-neutral-400">
                 Demo choice only. Address and delivery booking will be added later.
@@ -650,7 +654,7 @@ async function submitTelegramRequest() {
                 ))}
               </fieldset>
 
-              <h2 className="mt-10 text-2xl font-black uppercase">YOUR ITEMS</h2>
+              <h2 className="mt-10 text-2xl font-black uppercase">{t('YOUR ITEMS', 'ВАШИ ТОВАРЫ')}</h2>
               <ul className="mt-5 divide-y divide-neutral-700 border-y border-neutral-700">
                 {items.map((item) => (
                   <li
@@ -659,16 +663,16 @@ async function submitTelegramRequest() {
                   >
                     <div className="min-w-0">
                       <p className="break-words text-base font-black uppercase">
-                        {item.product.name}
+                        {productName(item.product, language)}
                       </p>
                       <p className="text-sm uppercase text-neutral-400">
-                        {item.size ?? 'ONE SIZE'} · QTY {item.quantity}
+                        {!item.size || item.size === 'ONE SIZE' ? t('ONE SIZE', 'ЕДИНЫЙ РАЗМЕР') : item.size} · {t('QTY', 'КОЛ-ВО')} {item.quantity}
                       </p>
                     </div>
                     <p className="whitespace-nowrap font-bold">
                       {item.product.price !== null
                         ? formatRub(item.product.price * item.quantity * 100)
-                        : 'TBC'}
+                        : t('TBC', 'УТОЧНЯЕТСЯ')}
                     </p>
                   </li>
                 ))}
@@ -676,27 +680,27 @@ async function submitTelegramRequest() {
             </section>
 
             <aside className="h-fit border-t border-neutral-600 bg-neutral-950 p-6 lg:border-t-0">
-              <h2 className="text-2xl font-black uppercase">ORDER SUMMARY</h2>
-              {loadingQuote && <p role="status" className="mt-6 text-sm">UPDATING TOTAL...</p>}
+              <h2 className="text-2xl font-black uppercase">{t('ORDER SUMMARY', 'ВАШ ЗАКАЗ')}</h2>
+              {loadingQuote && <p role="status" className="mt-6 text-sm">{t('UPDATING TOTAL...', 'РАССЧИТЫВАЕМ СТОИМОСТЬ...')}</p>}
               {quoteError && (
                 <p role="alert" className="mt-5 text-sm text-red-300">{quoteError}</p>
               )}
               {displayedQuote && !quoteError && (
                 <dl className="mt-6 space-y-4 text-base font-bold uppercase">
                   <div className="flex justify-between gap-4">
-                    <dt className="text-neutral-400">ITEMS</dt>
+                    <dt className="text-neutral-400">{t('ITEMS', 'ТОВАРЫ')}</dt>
                     <dd>{formatRub(displayedQuote.subtotalKop)}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-neutral-400">DISCOUNT (15%)</dt>
+                    <dt className="text-neutral-400">{t('DISCOUNT (15%)', 'СКИДКА')}</dt>
                     <dd>-{formatRub(displayedQuote.discountTotalKop)}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-neutral-400">SHIPPING</dt>
+                    <dt className="text-neutral-400">{t('SHIPPING', 'ДОСТАВКА')}</dt>
                     <dd>{formatRub(displayedQuote.deliveryPriceKop)}</dd>
                   </div>
                   <div className="flex justify-between gap-4 border-t border-neutral-600 pt-4 text-xl font-black">
-                    <dt>TOTAL</dt>
+                    <dt>{t('TOTAL', 'ИТОГО')}</dt>
                     <dd>{formatRub(displayedQuote.totalKop)}</dd>
                   </div>
                 </dl>
@@ -745,7 +749,7 @@ async function submitTelegramRequest() {
                     }}
                     className="mt-4 font-black uppercase underline underline-offset-4"
                   >
-                    START A NEW REQUEST
+                    {t('START A NEW ORDER', 'ОФОРМИТЬ НОВЫЙ ЗАКАЗ')}
                   </button>
                 </div>
               )}
@@ -778,19 +782,19 @@ async function submitTelegramRequest() {
               >
                 {TELEGRAM_CHECKOUT_ENABLED
                   ? submitting
-                    ? 'CREATING REQUEST...'
-                    : 'CREATE TELEGRAM REQUEST'
+                    ? t('PLACING ORDER...', 'ОФОРМЛЯЕМ ЗАКАЗ...')
+                    : t('PLACE ORDER', 'ОФОРМИТЬ ЗАКАЗ')
                   : submitting
-                    ? 'CREATING RESERVATION...'
-                    : 'RESERVE ITEMS (TEST)'}
+                    ? t('CREATING RESERVATION...', 'СОЗДАЁМ РЕЗЕРВ...')
+                    : t('RESERVE ITEMS (TEST)', 'ЗАРЕЗЕРВИРОВАТЬ (ТЕСТ)')}
               </button>
               <p className="mt-4 text-xs uppercase leading-relaxed text-neutral-400">
                 {TELEGRAM_CHECKOUT_ENABLED
-                  ? 'Creates a request without reserving items. After that, open Telegram and send your message to the seller.'
-                  : 'Creates an unpaid order with a 15-minute inventory reservation. No payment is taken.'}
+                  ? t('Place your order and confirm it with the seller in Telegram. Items are not reserved yet.', 'После оформления заказа перейдите в Telegram для подтверждения. Товары будут зарезервированы продавцом.')
+                  : t('Creates an unpaid order with a 15-minute inventory reservation. No payment is taken.', 'Создаётся неоплаченный заказ с резервом на 15 минут. Оплата не списывается.')}
               </p>
               <Link to="/cart" className="mt-6 inline-block text-sm font-bold uppercase underline">
-                EDIT BAG
+                {t('EDIT BAG', 'ИЗМЕНИТЬ КОРЗИНУ')}
               </Link>
             </aside>
           </div>

@@ -1,4 +1,5 @@
 
+import { useLanguage, productName } from '../../i18n/LanguageContext'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import {
@@ -11,6 +12,7 @@ const formatPrice = (price: number) =>
   new Intl.NumberFormat('ru-RU').format(price)
 
 export default function CartPage({ catalogError = null }: { catalogError?: string | null }) {
+  const { language, t } = useLanguage()
   const items = useCartStore((state) => state.items)
   const catalogReady = useCartStore((state) => state.catalogReady)
   const total = useCartStore(selectCartTotal)
@@ -35,45 +37,45 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
         {/* PAGE TITLE */}
         <header className="border-b border-neutral-700 pb-5 sm:pb-7">
           <h1 className="m-0 text-[43px] font-black uppercase leading-none tracking-tight sm:text-7xl">
-            YOUR BAG.
+            {t("YOUR BAG.", "ВАША КОРЗИНА.")}
           </h1>
 
           <p className="mt-3 text-[12px] font-bold uppercase tracking-wide text-neutral-400">
-            {String(itemCount).padStart(2, '0')} ITEMS
+            {String(itemCount).padStart(2, '0')} {t('ITEMS', 'ТОВАРОВ')}
           </p>
         </header>
 
         {catalogError ? (
           <section role="alert" className="py-20 text-center text-sm uppercase">
-            COULD NOT CHECK STOCK. PLEASE REFRESH THE PAGE.
+            {t('COULD NOT CHECK STOCK. PLEASE REFRESH THE PAGE.', 'НЕ УДАЛОСЬ ПРОВЕРИТЬ ОСТАТКИ. ОБНОВИТЕ СТРАНИЦУ.')}
           </section>
         ) : !catalogReady ? (
           <section role="status" className="py-20 text-center text-sm uppercase">
-            CHECKING YOUR BAG...
+            {t('CHECKING YOUR BAG...', 'ПРОВЕРЯЕМ КОРЗИНУ...')}
           </section>
         ) : items.length === 0 ? (
           /* EMPTY BAG */
           <section className="flex flex-col items-center py-20 text-center sm:py-28">
             <p className="text-[25px] font-black uppercase">
-              YOUR BAG IS EMPTY
+              {t("YOUR BAG IS EMPTY", "КОРЗИНА ПУСТА")}
             </p>
 
             <p className="mt-3 text-[14px] uppercase text-neutral-400">
-              EXPLORE THE ODD COLLECTION.
+              {t("EXPLORE THE ODD COLLECTION.", "ПОСМОТРИТЕ КОЛЛЕКЦИЮ ODD.")}
             </p>
 
             <Link
               to="/"
               className="mt-8 inline-flex min-h-12 items-center justify-center border border-white px-8 text-[15px] font-bold uppercase text-white transition-colors hover:bg-white hover:text-black"
             >
-              CONTINUE SHOPPING
+              {t("CONTINUE SHOPPING", "ПРОДОЛЖИТЬ ПОКУПКИ")}
             </Link>
           </section>
         ) : (
           <div className="mt-3 grid gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
             {/* PRODUCTS */}
             <section
-              aria-label="Cart items"
+              aria-label={t("Cart items", "Товары в корзине")}
               className="min-w-0"
             >
               <ul className="divide-y divide-neutral-700">
@@ -96,19 +98,19 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
                       {/* CLICKABLE PRODUCT IMAGE */}
                       <Link
                         to={productUrl}
-                        aria-label={`View ${product.name}`}
+                        aria-label={t(`View ${productName(product, language)}`, `Посмотреть ${productName(product, language)}`)}
                         className="block h-[105px] w-[105px] shrink-0 overflow-hidden bg-neutral-200 sm:h-32 sm:w-32"
                       >
                         {product.images[0] ? (
                           <img
                             src={product.images[0]}
-                            alt={product.name}
+                            alt={productName(product, language)}
                             loading="lazy"
                             className="h-full w-full object-contain transition-transform duration-300 hover:scale-105"
                           />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center text-xs text-neutral-500">
-                            NO IMAGE
+                            {t("NO IMAGE", "НЕТ ФОТО")}
                           </div>
                         )}
                       </Link>
@@ -120,29 +122,29 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
                             to={productUrl}
                             className="transition-colors hover:text-neutral-400 focus-visible:outline-2 focus-visible:outline-white"
                           >
-                            {product.name}
+                            {productName(product, language)}
                           </Link>
                         </h2>
 
                         <p className="mt-2 text-[12px] font-semibold uppercase text-neutral-400">
-                          {size ? `SIZE ${size}` : 'ONE SIZE'}
+                          {size ? `${t('SIZE', 'РАЗМЕР')} ${size === 'ONE SIZE' ? t('ONE SIZE', 'ЕДИНЫЙ РАЗМЕР') : size}` : t('ONE SIZE', 'ЕДИНЫЙ РАЗМЕР')}
                         </p>
 
                         <p className="mt-2 text-[16px] font-bold uppercase">
                           {product.price === null
-                            ? 'PRICE TBC'
+                            ? t('PRICE TBC', 'ЦЕНА УТОЧНЯЕТСЯ')
                             : `${formatPrice(product.price * quantity)} ₽`}
                         </p>
 
                         {availableStock === 0 && (
                           <p className="mt-3 text-xs font-bold uppercase text-red-400">
-                            PRODUCT OR SIZE UNAVAILABLE
+                            {t('PRODUCT OR SIZE UNAVAILABLE', 'ТОВАР ИЛИ РАЗМЕР НЕДОСТУПЕН')}
                           </p>
                         )}
 
                         {availableStock > 0 && quantity >= availableStock && (
                           <p className="mt-3 text-xs uppercase text-neutral-400">
-                            MAXIMUM AVAILABLE QUANTITY
+                            {t('MAXIMUM AVAILABLE QUANTITY', 'МАКСИМАЛЬНОЕ ДОСТУПНОЕ КОЛИЧЕСТВО')}
                           </p>
                         )}
 
@@ -151,7 +153,7 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
                           <div className="flex items-center border border-neutral-600">
                             <button
                               type="button"
-                              aria-label={`Уменьшить количество ${product.name}`}
+                              aria-label={t(`Decrease quantity of ${productName(product, language)}`, `Уменьшить количество ${productName(product, language)}`)}
                               onClick={() =>
                                 quantity > 1
                                   ? updateQuantity(
@@ -175,7 +177,7 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
 
                             <button
                               type="button"
-                              aria-label={`Увеличить количество ${product.name}`}
+                              aria-label={t(`Increase quantity of ${productName(product, language)}`, `Увеличить количество ${productName(product, language)}`)}
                               onClick={() =>
                                 updateQuantity(
                                   product.id,
@@ -192,7 +194,7 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
 
                           <button
                             type="button"
-                            aria-label={`Удалить ${product.name}`}
+                            aria-label={t(`Remove ${productName(product, language)}`, `Удалить ${productName(product, language)}`)}
                             onClick={() =>
                               removeItem(product.id, size)
                             }
@@ -211,19 +213,19 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
                 to="/"
                 className="mt-6 inline-block text-[13px] font-bold uppercase tracking-wide text-neutral-400 underline underline-offset-4 transition-colors hover:text-white"
               >
-                ← CONTINUE SHOPPING
+                {t("← CONTINUE SHOPPING", "← ПРОДОЛЖИТЬ ПОКУПКИ")}
               </Link>
             </section>
 
             {/* ORDER SUMMARY */}
             <aside className="h-fit border-t border-neutral-600 bg-neutral-950 px-5 py-7 sm:p-7 lg:border-t-0">
               <h2 className="m-0 text-[23px] font-black uppercase">
-                YOUR ORDER
+                {t("YOUR ORDER", "ВАШ ЗАКАЗ")}
               </h2>
 
               <div className="mt-8 flex items-center justify-between text-[14px] font-bold uppercase">
                 <span className="text-neutral-400">
-                  ITEMS
+                  {t("ITEMS", "ТОВАРОВ")}
                 </span>
 
                 <span>
@@ -232,36 +234,36 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
               </div>
 
               <div className="mt-5 flex items-center justify-between border-t border-neutral-600 pt-5 text-[20px] font-black uppercase">
-                <span>TOTAL</span>
+                <span>{t("TOTAL", "ИТОГО")}</span>
 
                 <span>
                   {canCheckout
                     ? `${formatPrice(total)} ₽`
-                    : 'TBC'}
+                    : t('TBC', 'УТОЧНЯЕТСЯ')}
                 </span>
               </div>
 
               {canCheckout && !catalogError ? (
                 <Link
                   to="/checkout"
-                  className="mt-8 flex min-h-[52px] w-full items-center justify-center bg-white px-4 py-4 text-[16px] font-black uppercase text-black transition-colors hover:bg-neutral-300"
+                  className="mt-8 flex min-h-[52px] w-full items-center justify-center bg-white px-4 py-4 text-base font-black uppercase text-black hover:bg-neutral-300"
                 >
-                  PROCEED TO CHECKOUT
+                  {t('PROCEED TO CHECKOUT', 'ПЕРЕЙТИ К ОФОРМЛЕНИЮ')}
                 </Link>
               ) : (
                 <button
                   type="button"
                   disabled
-                  className="mt-8 min-h-[52px] w-full cursor-not-allowed bg-white px-4 py-4 text-[16px] font-black uppercase text-black opacity-50"
+                  className="mt-8 min-h-[52px] w-full bg-white px-4 py-4 text-base font-black uppercase text-black opacity-50"
                 >
-                  CHECKOUT UNAVAILABLE
+                  {t('CHECKOUT UNAVAILABLE', 'ОФОРМЛЕНИЕ НЕДОСТУПНО')}
                 </button>
               )}
 
               <p className="mt-5 text-[12px] uppercase leading-relaxed text-neutral-400">
                 {canCheckout
-                  ? 'SHIPPING AND 15% DISCOUNT ARE CALCULATED AT CHECKOUT. PAYMENT IS NOT CONNECTED YET.'
-                  : 'SOME ITEMS ARE UNAVAILABLE OR HAVE UNCONFIRMED PRICES.'}
+                  ? t('SHIPPING AND DISCOUNT ARE CALCULATED AT CHECKOUT.', 'ДОСТАВКА И СКИДКА РАССЧИТЫВАЮТСЯ ПРИ ОФОРМЛЕНИИ.')
+                  : t('SOME ITEMS ARE UNAVAILABLE.', 'НЕКОТОРЫЕ ТОВАРЫ НЕДОСТУПНЫ.')}
               </p>
             </aside>
           </div>

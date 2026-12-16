@@ -9,6 +9,8 @@ import {
   useParams,
 } from 'react-router-dom'
 
+import { useLanguage } from './i18n/LanguageContext'
+import LegalPage from './features/info/pages/LegalPage'
 import Header from './components/layout/Header'
 import Footer from './components/layout/Footer'
 import MobileMenu from './components/layout/MobileMenu'
@@ -49,6 +51,7 @@ function ProductRoute({ onBack, products }: { onBack: () => void; products: Prod
 }
 
 function App() {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const { products, loading: catalogLoading, error: catalogError } = useCatalogProducts()
@@ -66,7 +69,9 @@ function App() {
     location.pathname === '/campaigns' ||
     location.pathname.startsWith('/product/') ||
     location.pathname === '/faq' ||
-    location.pathname === '/shipping-returns'
+    location.pathname === '/shipping-returns' ||
+    location.pathname === '/privacy' ||
+    location.pathname === '/offer'
 
   // Match the iPhone safe-area background to the page theme
   useEffect(() => {
@@ -137,7 +142,7 @@ function App() {
       return
     }
 
-    setMenuNotice(section + ' - COMING SOON')
+    setMenuNotice(section + ' - ' + t('COMING SOON', 'СКОРО'))
     setIsMenuOpen(false)
   }
 
@@ -202,6 +207,8 @@ function App() {
 }
         />
 
+
+
         <Route
           path="/cart"
           element={<CartPage catalogError={catalogError} />}
@@ -221,6 +228,9 @@ function App() {
           path="/shipping-returns"
           element={<ShippingReturnsPage />}
         />
+
+        <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+        <Route path="/offer" element={<LegalPage kind="offer" />} />
 
         <Route
           path="/campaigns"

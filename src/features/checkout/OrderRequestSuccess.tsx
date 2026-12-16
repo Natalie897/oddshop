@@ -1,10 +1,8 @@
-
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  buildTelegramMessage,
-  buildTelegramUrl,
-} from './telegram'
+import { CheckCircle, ArrowUpRight } from 'lucide-react'
+import { useLanguage } from '../../i18n/LanguageContext'
+import { buildTelegramMessage, buildTelegramUrl } from './telegram'
 import type { TelegramRequestLine } from './telegram'
 
 interface OrderRequestSuccessProps {
@@ -16,20 +14,14 @@ interface OrderRequestSuccessProps {
 const SELLER_USERNAME =
   import.meta.env.VITE_SELLER_TELEGRAM_USERNAME ?? ''
 
-const formatRub = (kopecks: number): string =>
-  `${new Intl.NumberFormat('ru-RU', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(kopecks / 100)} ₽`
-
 export default function OrderRequestSuccess({
   requestNumber,
   estimatedTotalKop,
   items = [],
 }: OrderRequestSuccessProps) {
-  const [copyStatus, setCopyStatus] = useState<
-    'idle' | 'copied' | 'error'
-  >('idle')
+  const { t } = useLanguage()
+  const [copyStatus, setCopyStatus] =
+    useState<'idle' | 'copied' | 'error'>('idle')
 
   const message = buildTelegramMessage({
     requestNumber,
@@ -41,6 +33,11 @@ export default function OrderRequestSuccess({
     SELLER_USERNAME,
     message,
   )
+
+  const total = new Intl.NumberFormat('ru-RU', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(estimatedTotalKop / 100) + ' ₽'
 
   async function copyMessage() {
     try {
@@ -54,48 +51,52 @@ export default function OrderRequestSuccess({
   return (
     <section
       aria-labelledby="request-success-title"
-      className="mt-10 max-w-2xl space-y-6"
+      className="mx-auto w-full max-w-lg py-8 sm:py-12"
     >
-      <div>
-        <p className="text-sm font-bold uppercase text-neutral-400">
-          ODD CLOTHES / CHECKOUT
-        </p>
+      <div className="text-center">
+        <CheckCircle
+          size={44}
+          strokeWidth={1.4}
+          className="mx-auto mb-5"
+        />
 
-        <h2
+        <h1
           id="request-success-title"
-          className="mt-4 text-4xl font-black uppercase sm:text-6xl"
+          className="text-4xl font-black uppercase sm:text-5xl"
         >
-          REQUEST CREATED.
-        </h2>
+          {t('ORDER PLACED', 'ЗАКАЗ ОФОРМЛЕН')}
+        </h1>
 
-        <p className="mt-4 text-sm uppercase text-neutral-400">
-          Your request has been saved successfully.
+        <p className="mt-2 text-sm uppercase text-neutral-400">
+          {t('One last step', 'Остался последний шаг')}
         </p>
       </div>
 
-      <dl className="space-y-6 border-y border-neutral-700 py-8">
+      <dl className="my-7 space-y-4 border-y border-neutral-700 py-5">
         <div className="flex items-center justify-between gap-4">
-          <dt className="text-sm font-bold uppercase text-neutral-400">
-            Request number
+          <dt className="text-sm uppercase text-neutral-400">
+            {t('Order number', 'Номер заказа')}
           </dt>
-          <dd className="text-3xl font-black">
+          <dd className="text-xl font-black">
             #{requestNumber}
           </dd>
         </div>
 
         <div className="flex items-center justify-between gap-4">
-          <dt className="text-sm font-bold uppercase text-neutral-400">
-            Estimated total
+          <dt className="text-sm uppercase text-neutral-400">
+            {t('Estimated total', 'Предварительная сумма')}
           </dt>
           <dd className="text-2xl font-black">
-            {formatRub(estimatedTotalKop)}
+            {total}
           </dd>
         </div>
       </dl>
 
-      <p className="text-sm uppercase leading-relaxed text-neutral-300">
-        Send your request to our seller in Telegram to
-        confirm availability, payment and delivery.
+      <p className="mb-6 text-center text-sm leading-relaxed text-neutral-300">
+        {t(
+          'Open Telegram to confirm your order and arrange delivery and payment.',
+          'Перейдите в Telegram, чтобы подтвердить заказ, согласовать доставку и оплату.'
+        )}
       </p>
 
       <div className="space-y-3">
@@ -104,63 +105,64 @@ export default function OrderRequestSuccess({
             href={telegramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-14 items-center justify-center bg-white px-6 py-4 text-center text-base font-black uppercase text-black hover:bg-neutral-300"
+            className="flex min-h-[54px] w-full items-center justify-center gap-2 bg-white px-4 py-4 font-black uppercase text-black hover:bg-neutral-300"
           >
-            OPEN TELEGRAM ↗
+            {t('OPEN TELEGRAM', 'ПЕРЕЙТИ В TELEGRAM')}
+            <ArrowUpRight size={18} />
           </a>
         ) : (
-          <p role="status" className="text-sm uppercase text-amber-300">
-            Seller Telegram is not configured yet.
+          <p role="status" className="text-center text-sm text-neutral-400">
+            {t(
+              'Telegram is temporarily unavailable.',
+              'Переход в Telegram пока недоступен.'
+            )}
           </p>
         )}
 
         <button
           type="button"
           onClick={() => void copyMessage()}
-          className="min-h-14 w-full border border-white px-6 py-4 text-base font-black uppercase text-white hover:bg-neutral-800"
+          className="min-h-[48px] w-full border border-neutral-600 px-4 py-3 text-sm font-bold uppercase hover:border-white"
         >
           {copyStatus === 'copied'
-            ? 'COPIED!'
-            : 'COPY REQUEST TEXT'}
+            ? t('COPIED', 'СКОПИРОВАНО')
+            : t('COPY ORDER DETAILS', 'СКОПИРОВАТЬ ДАННЫЕ ЗАКАЗА')}
         </button>
 
         {copyStatus === 'error' && (
-          <p role="alert" className="text-sm text-amber-300">
-            Could not copy automatically. Select and copy
-            the text below.
+          <p role="alert" className="text-sm text-neutral-400">
+            {t(
+              'Select and copy the message below.',
+              'Выделите и скопируйте сообщение ниже.'
+            )}
           </p>
         )}
+
+        <details className="text-sm text-neutral-400">
+          <summary className="cursor-pointer py-2 text-center">
+            {t('View order message', 'Посмотреть текст заказа')}
+          </summary>
+          <pre className="mt-3 whitespace-pre-wrap break-words border border-neutral-700 p-4 font-sans">
+            {message}
+          </pre>
+        </details>
       </div>
 
-      <div>
-        <label
-          htmlFor="telegram-request-message"
-          className="text-sm font-bold uppercase text-neutral-400"
-        >
-          Your message
-        </label>
-
-        <textarea
-          id="telegram-request-message"
-          readOnly
-          value={message}
-          rows={9}
-          className="mt-3 w-full resize-y border border-neutral-700 bg-neutral-950 p-4 text-sm leading-relaxed text-white"
-        />
-      </div>
-
-      <p className="text-xs uppercase leading-relaxed text-amber-300">
-        This is a request, not a confirmed order.
-        Items are not reserved yet. Final delivery cost
-        will be confirmed by the seller.
+      <p className="mt-6 text-center text-xs leading-relaxed text-neutral-400">
+        {t(
+          'Items are reserved after the seller confirms your order.',
+          'Товары резервируются после подтверждения заказа продавцом.'
+        )}
       </p>
 
-      <Link
-        to="/"
-        className="inline-block text-sm font-bold uppercase underline underline-offset-4"
-      >
-        CONTINUE SHOPPING
-      </Link>
+      <div className="mt-7 text-center">
+        <Link
+          to="/"
+          className="text-sm font-bold uppercase underline"
+        >
+          {t('CONTINUE SHOPPING', 'ПРОДОЛЖИТЬ ПОКУПКИ')}
+        </Link>
+      </div>
     </section>
   )
 }

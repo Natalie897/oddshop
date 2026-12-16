@@ -1,4 +1,5 @@
-﻿import { assetUrl } from '../../../utils/assetUrl'
+﻿import { useLanguage } from '../../../i18n/LanguageContext'
+import { assetUrl } from '../../../utils/assetUrl'
 
 import { useEffect, useRef, useState } from 'react'
 
@@ -129,6 +130,7 @@ function CampaignCard({ campaign }: { campaign: Campaign }) {
 }
 
 export function CampaignsPage() {
+  const { t } = useLanguage()
   return (
     <main className="min-h-screen overflow-x-clip bg-black text-white">
       {/* PAGE TITLE */}
@@ -140,13 +142,13 @@ export function CampaignsPage() {
             'md:text-6xl'
           }
         >
-          CAMPAIGNS
+          {t("CAMPAIGNS", "КАМПАНИИ")}
         </h1>
       </section>
 
       {/* GALLERY */}
       <section
-        aria-label="ODD campaigns gallery"
+        aria-label={t("ODD campaigns gallery", "Галерея кампаний ODD")}
         className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
       >
         {campaigns.map((campaign) => (
