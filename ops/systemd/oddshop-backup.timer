@@ -1,0 +1,11 @@
+[Unit]
+Description=Run ODD SHOP database backup daily
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+Persistent=true
+AccuracySec=1min
+Unit=oddshop-backup.service
+
+[Install]
+WantedBy=timers.target

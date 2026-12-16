@@ -59,5 +59,19 @@ mv "$tmp" "$backup"
 
 sha256sum "$backup" > "${backup}.sha256"
 
+echo "Verifying backup checksum"
+
+sha256sum --check "${backup}.sha256"
+
+echo "Removing expired daily backups"
+
+while IFS= read -r -d '' old_backup; do
+    rm -f -- "$old_backup" "${old_backup}.sha256"
+done < <(
+    find backups -maxdepth 1 -type f \
+        -name 'daily-*.dump' \
+        -mmin +20160 -print0
+)
+
 echo "BACKUP SUCCESSFUL: $backup"
 du -h "$backup"

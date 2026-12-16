@@ -1,0 +1,17 @@
+[Unit]
+Description=ODD SHOP PostgreSQL daily backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=oddshop
+Group=oddshop
+WorkingDirectory=/opt/oddshop
+ExecStart=/usr/bin/bash /opt/oddshop/ops/backup.sh
+TimeoutStartSec=30min
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
