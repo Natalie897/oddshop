@@ -1,4 +1,4 @@
-﻿import { prisma } from '../../lib/db.js'
+import { prisma } from '../../lib/db.js'
 import { canReleaseReservation } from './release-policy.js'
 
 export class ReleaseError extends Error {
@@ -69,6 +69,16 @@ export async function releaseOrderReservation(
         data: { stock: { increment: item.quantity } },
       })
     }
+
+    await tx.orderRequest.updateMany({
+      where: {
+        orderId: order.id,
+        status: 'CONFIRMED',
+      },
+      data: {
+        status: 'CANCELLED',
+      },
+    })
 
     return {
       id: order.id,

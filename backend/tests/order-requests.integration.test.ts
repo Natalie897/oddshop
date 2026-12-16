@@ -611,5 +611,135 @@ describe.skipIf(process.env.RUN_ORDER_INTEGRATION !== '1')(
       expect(saved.orderId).toBeNull()
     })
 
+
+    it('synchronizes request on order cancellation', async () => {
+      const variant = await makeVariant()
+
+      const request = await makeRequest([
+        { variantId: variant.id, quantity: 2 },
+      ])
+
+      const confirmed = await adminPost(request.id)
+
+      expect(confirmed.status).toBe(200)
+      expect(await getStock(variant.id)).toBe(3)
+
+      const orderId = confirmed.data.request!.orderId!
+
+      const cancel = () => fetch(
+        `${baseUrl}/api/admin/orders/${orderId}/cancel`,
+        {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${process.env.ADMIN_TOKEN}`,
+          },
+        },
+      )
+
+      expect((await cancel()).status).toBe(200)
+      expect(await getStock(variant.id)).toBe(5)
+
+      const saved = await prisma.orderRequest.findUniqueOrThrow({
+        where: { id: request.id },
+      })
+
+      expect(saved.status).toBe('CANCELLED')
+      expect(saved.orderId).toBe(orderId)
+
+      const order = await prisma.order.findUniqueOrThrow({
+        where: { id: orderId },
+        include: { items: true },
+      })
+
+      expect(order.status).toBe('CANCELLED')
+      expect(order.items[0]!.reservationStatus).toBe('RELEASED')
+
+      expect((await cancel()).status).toBe(409)
+      expect(await getStock(variant.id)).toBe(5)
+
+      const retry = await adminPost(request.id)
+
+      expect(retry.status).toBe(409)
+      expect(retry.data.code).toBe('INVALID_STATUS')
+    })
+
+    it('synchronizes request when reservation expires', async () => {
+      const variant = await makeVariant()
+
+      const request = await makeRequest([
+        { variantId: variant.id, quantity: 2 },
+      ])
+
+      const confirmed = await adminPost(request.id)
+
+      expect(confirmed.status).toBe(200)
+
+      const orderId = confirmed.data.request!.orderId!
+
+      await prisma.order.update({
+        where: { id: orderId },
+        data: {
+          expiresAt: new Date(Date.now() - 60000),
+        },
+      })
+
+      const { releaseOrderReservation } = await import(
+        '../src/modules/orders/release-service.js'
+      )
+
+      await releaseOrderReservation(orderId, true)
+
+      const saved = await prisma.orderRequest.findUniqueOrThrow({
+        where: { id: request.id },
+      })
+
+      expect(saved.status).toBe('CANCELLED')
+      expect(saved.orderId).toBe(orderId)
+      expect(await getStock(variant.id)).toBe(5)
+
+      const order = await prisma.order.findUniqueOrThrow({
+        where: { id: orderId },
+        include: { items: true },
+      })
+
+      expect(order.status).toBe('CANCELLED')
+      expect(order.items[0]!.reservationStatus).toBe('RELEASED')
+
+      await expect(
+        releaseOrderReservation(orderId, true),
+      ).rejects.toMatchObject({ statusCode: 409 })
+
+      expect(await getStock(variant.id)).toBe(5)
+    })
+
+    it('does not release an unexpired Telegram reservation', async () => {
+      const variant = await makeVariant()
+
+      const request = await makeRequest([
+        { variantId: variant.id, quantity: 2 },
+      ])
+
+      const confirmed = await adminPost(request.id)
+
+      expect(confirmed.status).toBe(200)
+
+      const orderId = confirmed.data.request!.orderId!
+
+      const { releaseOrderReservation } = await import(
+        '../src/modules/orders/release-service.js'
+      )
+
+      await expect(
+        releaseOrderReservation(orderId, true),
+      ).rejects.toMatchObject({ statusCode: 409 })
+
+      const saved = await prisma.orderRequest.findUniqueOrThrow({
+        where: { id: request.id },
+      })
+
+      expect(saved.status).toBe('CONFIRMED')
+      expect(await getStock(variant.id)).toBe(3)
+    })
+
   },
 )

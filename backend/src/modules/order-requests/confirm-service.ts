@@ -1,3 +1,4 @@
+import { getTelegramReservationMinutes } from '../orders/reservation-config.js'
 import { prisma } from '../../lib/db.js'
 import { AdminRequestError } from './status-service.js'
 
@@ -99,7 +100,7 @@ export async function confirmOrderRequest(id: string) {
         total: request.total,
 
         expiresAt: new Date(
-          Date.now() + 15 * 60 * 1000,
+          Date.now() + getTelegramReservationMinutes() * 60 * 1000,
         ),
 
         items: {

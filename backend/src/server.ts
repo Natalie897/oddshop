@@ -1,7 +1,10 @@
+import { getTelegramReservationMinutes } from './modules/orders/reservation-config.js'
 import 'dotenv/config'
 import { sweepExpiredReservations } from './modules/orders/expiry-job.js'
 import { app } from './app.js'
 import { prisma } from './lib/db.js'
+
+getTelegramReservationMinutes()
 
 const port = Number(process.env.PORT ?? 3001)
 const token = process.env.ADMIN_TOKEN ?? ''
