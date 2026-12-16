@@ -62,8 +62,12 @@ describe.skipIf(process.env.RUN_ORDER_INTEGRATION !== '1')(
       const url = new URL(process.env.DATABASE_URL ?? '')
 
       if (
-        url.pathname !== '/oddshop_orders_test' ||
-        url.port !== '15432' ||
+        !(
+          (url.pathname === '/oddshop_orders_test' &&
+            url.port === '15432') ||
+          (url.pathname === '/oddshop_mvp_test' &&
+            url.port === '55433')
+        ) ||
         !['127.0.0.1', 'localhost'].includes(url.hostname)
       ) {
         throw new Error(
