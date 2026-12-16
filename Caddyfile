@@ -1,0 +1,26 @@
+{$SITE_ADDRESS:http://localhost} {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        X-Frame-Options DENY
+        -Server
+    }
+
+    @backend path /api /api/* /admin /admin/* /admin-assets/*
+    handle @backend {
+        reverse_proxy backend:3001
+    }
+
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+
+    log {
+        output stdout
+        format json
+    }
+}

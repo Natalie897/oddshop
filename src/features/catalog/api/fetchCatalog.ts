@@ -1,4 +1,4 @@
-﻿import type { Product, ProductVariant } from '../../../types/product'
+import type { Product, ProductVariant } from '../../../types/product'
 import { assetUrl } from '../../../utils/assetUrl'
 
 interface ApiProduct {
@@ -21,7 +21,7 @@ interface CatalogApiResponse {
 
 const API_URL =
   import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.DEV ? 'http://localhost:3001' : '')
+  (import.meta.env.DEV ? 'http://localhost:3001' : window.location.origin)
 
 function toProduct(item: ApiProduct): Product {
   return {
