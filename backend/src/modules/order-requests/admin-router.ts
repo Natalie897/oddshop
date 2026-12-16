@@ -1,3 +1,7 @@
+import {
+  changeRequestStatus,
+  AdminRequestError,
+} from './status-service.js'
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireAdmin } from '../../lib/security.js'
@@ -111,4 +115,51 @@ adminOrderRequestsRouter.get('/:id', async (req, res) => {
   res.json({
     request: serializeAdminRequest(request),
   })
+})
+
+
+adminOrderRequestsRouter.post('/:id/contact', async (req, res, next) => {
+  try {
+    const request = await changeRequestStatus(
+      req.params.id,
+      'contact',
+    )
+
+    res.json({
+      request: serializeAdminRequest(request),
+    })
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.statusCode).json({
+        error: error.message,
+        code: error.code,
+      })
+      return
+    }
+
+    next(error)
+  }
+})
+
+adminOrderRequestsRouter.post('/:id/cancel', async (req, res, next) => {
+  try {
+    const request = await changeRequestStatus(
+      req.params.id,
+      'cancel',
+    )
+
+    res.json({
+      request: serializeAdminRequest(request),
+    })
+  } catch (error) {
+    if (error instanceof AdminRequestError) {
+      res.status(error.statusCode).json({
+        error: error.message,
+        code: error.code,
+      })
+      return
+    }
+
+    next(error)
+  }
 })
