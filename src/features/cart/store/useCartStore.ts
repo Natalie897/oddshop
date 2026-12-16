@@ -1,18 +1,21 @@
-
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
 import type { CartItem } from '../../../types/cart'
-import type { Product } from '../../../types/product'
-import { products } from '../../catalog/data/products'
+import type { Product, ProductVariant } from '../../../types/product'
 
 interface CartStore {
   items: CartItem[]
+  catalog: Product[]
+  catalogReady: boolean
+  pendingItems: CartItem[] | null
+
+  syncWithCatalog: (products: Product[]) => void
   addItem: (
     product: Product,
     size?: string,
     quantity?: number
-  ) => void
+  ) => boolean
   removeItem: (productId: string, size?: string) => void
   updateQuantity: (
     productId: string,
@@ -22,86 +25,192 @@ interface CartStore {
   clearCart: () => void
 }
 
-function syncCartItems(items: CartItem[]): CartItem[] {
-  return items.flatMap((item) => {
-    const currentProduct = products.find(
-      (product) => product.id === item.product.id
-    )
+function resolveSize(
+  product: Product,
+  size?: string
+): string | undefined {
+  return size ?? (
+    product.sizes?.length === 1
+      ? product.sizes[0]
+      : undefined
+  )
+}
 
-    if (!currentProduct) return []
+function findVariant(
+  product: Product,
+  size?: string
+): ProductVariant | undefined {
+  return product.variants?.find(
+    (variant) => variant.size === (size ?? null)
+  )
+}
 
+function isAvailable(
+  variant: ProductVariant | undefined
+): variant is ProductVariant {
+  return Boolean(
+    variant &&
+    variant.inStock &&
+    Number.isInteger(variant.stock) &&
+    variant.stock > 0 &&
+    Number.isInteger(variant.priceRub) &&
+    variant.priceRub >= 0
+  )
+}
+
+function syncCartItems(
+  items: CartItem[],
+  catalog: Product[]
+): CartItem[] {
+  const result: CartItem[] = []
+
+  for (const item of items) {
     if (
-      !Number.isInteger(item.quantity) ||
+      !item ||
+      typeof item.product?.id !== 'string' ||
+      !Number.isSafeInteger(item.quantity) ||
       item.quantity <= 0
     ) {
-      return []
+      continue
     }
 
-    return [{
-      ...item,
-      product: currentProduct,
-    }]
-  })
+    const product = catalog.find(
+      (current) => current.id === item.product.id
+    )
+
+    const savedSize =
+      typeof item.size === 'string' ? item.size : undefined
+
+    // Keep removed products visible, but never trust their old price.
+    if (!product) {
+      result.push({
+        ...item,
+        size: savedSize,
+        product: {
+          ...item.product,
+          price: null,
+          variants: [],
+          inStock: false,
+        },
+      })
+      continue
+    }
+
+    const size = resolveSize(product, savedSize)
+    const variant = findVariant(product, size)
+    const available = isAvailable(variant)
+
+    const existing = result.find(
+      (entry) =>
+        entry.product.id === product.id &&
+        entry.size === size
+    )
+
+    if (existing) {
+      const combined = existing.quantity + item.quantity
+      existing.quantity = available
+        ? Math.min(combined, variant.stock)
+        : combined
+      continue
+    }
+
+    result.push({
+      product: {
+        ...product,
+        price: variant?.priceRub ?? null,
+      },
+      size,
+      quantity: available
+        ? Math.min(item.quantity, variant.stock)
+        : item.quantity,
+    })
+  }
+
+  return result
 }
 
 export const useCartStore = create<CartStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       items: [],
+      catalog: [],
+      catalogReady: false,
+      pendingItems: null,
+
+      syncWithCatalog: (products) => {
+        set((state) => ({
+          catalog: products,
+          catalogReady: true,
+          items: syncCartItems(
+            state.pendingItems ?? state.items,
+            products
+          ),
+          pendingItems: null,
+        }))
+      },
 
       addItem: (product, size, quantity = 1) => {
-        const currentProduct = products.find(
-          (item) => item.id === product.id
+        const state = get()
+
+        if (
+          !state.catalogReady ||
+          !Number.isInteger(quantity) ||
+          quantity <= 0
+        ) {
+          return false
+        }
+
+        const currentProduct = state.catalog.find(
+          (current) => current.id === product.id
         )
 
         if (!currentProduct || currentProduct.price === null) {
-          return
+          return false
         }
 
-        if (!Number.isInteger(quantity) || quantity <= 0) {
-          return
+        const resolvedSize = resolveSize(currentProduct, size)
+        const variant = findVariant(currentProduct, resolvedSize)
+
+        if (!isAvailable(variant)) return false
+
+        const existing = state.items.find(
+          (item) =>
+            item.product.id === currentProduct.id &&
+            item.size === resolvedSize
+        )
+
+        if ((existing?.quantity ?? 0) + quantity > variant.stock) {
+          return false
         }
 
-        if (
-          currentProduct.sizes?.length &&
-          (!size || !currentProduct.sizes.includes(size))
-        ) {
-          return
+        const currentItemProduct = {
+          ...currentProduct,
+          price: variant.priceRub,
         }
 
-        set((state) => {
-          const existingItem = state.items.find(
-            (item) =>
-              item.product.id === currentProduct.id &&
-              item.size === size
-          )
-
-          if (existingItem) {
-            return {
-              items: state.items.map((item) =>
+        set((current) => ({
+          items: existing
+            ? current.items.map((item) =>
                 item.product.id === currentProduct.id &&
-                item.size === size
+                item.size === resolvedSize
                   ? {
                       ...item,
-                      product: currentProduct,
+                      product: currentItemProduct,
                       quantity: item.quantity + quantity,
                     }
                   : item
-              ),
-            }
-          }
+              )
+            : [
+                ...current.items,
+                {
+                  product: currentItemProduct,
+                  size: resolvedSize,
+                  quantity,
+                },
+              ],
+        }))
 
-          return {
-            items: [
-              ...state.items,
-              {
-                product: currentProduct,
-                size,
-                quantity,
-              },
-            ],
-          }
-        })
+        return true
       },
 
       removeItem: (productId, size) => {
@@ -121,8 +230,20 @@ export const useCartStore = create<CartStore>()(
           return
         }
 
-        set((state) => ({
-          items: state.items.map((item) =>
+        const state = get()
+        if (!state.catalogReady) return
+
+        const product = state.catalog.find(
+          (item) => item.id === productId
+        )
+        const variant = product && findVariant(product, size)
+
+        if (!isAvailable(variant) || quantity > variant.stock) {
+          return
+        }
+
+        set((current) => ({
+          items: current.items.map((item) =>
             item.product.id === productId &&
             item.size === size
               ? { ...item, quantity }
@@ -132,7 +253,7 @@ export const useCartStore = create<CartStore>()(
       },
 
       clearCart: () => {
-        set({ items: [] })
+        set({ items: [], pendingItems: null })
       },
     }),
     {
@@ -145,12 +266,15 @@ export const useCartStore = create<CartStore>()(
       }),
 
       merge: (persistedState, currentState) => {
-        const saved = persistedState as Partial<CartStore>
+        const saved = persistedState as
+          | { items?: unknown }
+          | undefined
 
         return {
           ...currentState,
-          items: Array.isArray(saved?.items)
-            ? syncCartItems(saved.items)
+          items: [],
+          pendingItems: Array.isArray(saved?.items)
+            ? saved.items as CartItem[]
             : [],
         }
       },
@@ -168,7 +292,20 @@ export const selectCartTotal = (state: CartStore): number =>
 export const selectCanCheckout = (
   state: CartStore
 ): boolean =>
+  state.catalogReady &&
   state.items.length > 0 &&
-  state.items.every(
-    (item) => item.product.price !== null
-  )
+  state.items.every((item) => {
+    const product = state.catalog.find(
+      (current) => current.id === item.product.id
+    )
+
+    if (!product || product.price === null) return false
+
+    const variant = findVariant(product, item.size)
+
+    return (
+      isAvailable(variant) &&
+      item.quantity > 0 &&
+      item.quantity <= variant.stock
+    )
+  })
