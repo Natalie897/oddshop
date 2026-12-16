@@ -741,5 +741,274 @@ describe.skipIf(process.env.RUN_ORDER_INTEGRATION !== '1')(
       expect(await getStock(variant.id)).toBe(3)
     })
 
+
+    const orderAction = async (
+      id: string,
+      action = 'pay',
+      authorized = true,
+    ) => {
+      const response = await fetch(
+        `${baseUrl}/api/admin/orders/${id}/${action}`,
+        {
+          method: 'POST',
+          headers: authorized
+            ? {
+                authorization: `Bearer ${process.env.ADMIN_TOKEN}`,
+              }
+            : {},
+        },
+      )
+
+      return {
+        status: response.status,
+        data: await response.json() as {
+          id?: string
+          status?: string
+          paymentStatus?: string
+          error?: string
+          code?: string
+        },
+      }
+    }
+
+    const makeConfirmedOrder = async () => {
+      const variant = await makeVariant()
+
+      const request = await makeRequest([
+        { variantId: variant.id, quantity: 2 },
+      ])
+
+      const confirmed = await adminPost(request.id)
+
+      expect(confirmed.status).toBe(200)
+      expect(confirmed.data.request?.orderId).toBeTruthy()
+      expect(await getStock(variant.id)).toBe(3)
+
+      return {
+        variantId: variant.id,
+        requestId: request.id,
+        orderId: confirmed.data.request!.orderId!,
+      }
+    }
+
+    const readPaymentOrder = (id: string) =>
+      prisma.order.findUniqueOrThrow({
+        where: { id },
+        include: { items: true },
+      })
+
+    it('marks a Telegram order paid', async () => {
+      const fixture = await makeConfirmedOrder()
+
+      const result = await orderAction(fixture.orderId)
+
+      expect(result.status).toBe(200)
+      expect(result.data.id).toBe(fixture.orderId)
+      expect(result.data.status).toBe('PAID')
+      expect(result.data.paymentStatus).toBe('SUCCEEDED')
+
+      const order = await readPaymentOrder(fixture.orderId)
+
+      expect(order.status).toBe('PAID')
+      expect(order.paymentStatus).toBe('SUCCEEDED')
+      expect(order.items).toHaveLength(1)
+      expect(order.items[0]!.reservationStatus).toBe('CONSUMED')
+      expect(await getStock(fixture.variantId)).toBe(3)
+
+      const request = await prisma.orderRequest.findUniqueOrThrow({
+        where: { id: fixture.requestId },
+      })
+
+      expect(request.status).toBe('CONFIRMED')
+    })
+
+    it('handles repeated manual payment', async () => {
+      const fixture = await makeConfirmedOrder()
+
+      const first = await orderAction(fixture.orderId)
+      const second = await orderAction(fixture.orderId)
+
+      expect(first.status).toBe(200)
+      expect(second.status).toBe(200)
+      expect(second.data).toEqual(first.data)
+      expect(await getStock(fixture.variantId)).toBe(3)
+
+      const order = await readPaymentOrder(fixture.orderId)
+
+      expect(order.items[0]!.reservationStatus).toBe('CONSUMED')
+    })
+
+    it('handles concurrent manual payment', async () => {
+      const fixture = await makeConfirmedOrder()
+
+      const results = await Promise.all([
+        orderAction(fixture.orderId),
+        orderAction(fixture.orderId),
+      ])
+
+      expect(results.map(result => result.status))
+        .toEqual([200, 200])
+
+      expect(results[0]!.data).toEqual(results[1]!.data)
+      expect(await getStock(fixture.variantId)).toBe(3)
+
+      const order = await readPaymentOrder(fixture.orderId)
+
+      expect(order.status).toBe('PAID')
+      expect(order.paymentStatus).toBe('SUCCEEDED')
+      expect(order.items[0]!.reservationStatus).toBe('CONSUMED')
+    })
+
+    it('rejects payment of a cancelled order', async () => {
+      const fixture = await makeConfirmedOrder()
+
+      const cancelled = await orderAction(
+        fixture.orderId,
+        'cancel',
+      )
+
+      expect(cancelled.status).toBe(200)
+
+      const result = await orderAction(fixture.orderId)
+
+      expect(result.status).toBe(409)
+      expect(result.data.code).toBe('INVALID_STATUS')
+      expect(await getStock(fixture.variantId)).toBe(5)
+
+      const order = await readPaymentOrder(fixture.orderId)
+
+      expect(order.status).toBe('CANCELLED')
+      expect(order.paymentStatus).toBe('NOT_STARTED')
+      expect(order.items[0]!.reservationStatus).toBe('RELEASED')
+    })
+
+    it('rejects payment after reservation expiration', async () => {
+      const fixture = await makeConfirmedOrder()
+
+      await prisma.order.update({
+        where: { id: fixture.orderId },
+        data: {
+          expiresAt: new Date(Date.now() - 60000),
+        },
+      })
+
+      const result = await orderAction(fixture.orderId)
+
+      expect(result.status).toBe(409)
+      expect(result.data.code).toBe('INVALID_STATUS')
+
+      const order = await readPaymentOrder(fixture.orderId)
+
+      expect(order.status).toBe('NEW')
+      expect(order.paymentStatus).toBe('NOT_STARTED')
+      expect(order.items[0]!.reservationStatus).toBe('ACTIVE')
+      expect(await getStock(fixture.variantId)).toBe(3)
+    })
+
+    it('serializes competing payment and cancellation', async () => {
+      const fixture = await makeConfirmedOrder()
+
+      const [paid, cancelled] = await Promise.all([
+        orderAction(fixture.orderId),
+        orderAction(fixture.orderId, 'cancel'),
+      ])
+
+      expect([paid.status, cancelled.status].sort())
+        .toEqual([200, 409])
+
+      const order = await readPaymentOrder(fixture.orderId)
+
+      const request = await prisma.orderRequest.findUniqueOrThrow({
+        where: { id: fixture.requestId },
+      })
+
+      if (paid.status === 200) {
+        expect(order.status).toBe('PAID')
+        expect(order.paymentStatus).toBe('SUCCEEDED')
+        expect(order.items[0]!.reservationStatus).toBe('CONSUMED')
+        expect(request.status).toBe('CONFIRMED')
+        expect(await getStock(fixture.variantId)).toBe(3)
+      } else {
+        expect(order.status).toBe('CANCELLED')
+        expect(order.paymentStatus).toBe('NOT_STARTED')
+        expect(order.items[0]!.reservationStatus).toBe('RELEASED')
+        expect(request.status).toBe('CANCELLED')
+        expect(await getStock(fixture.variantId)).toBe(5)
+      }
+    })
+
+    it('never releases a paid reservation', async () => {
+      const fixture = await makeConfirmedOrder()
+
+      expect((await orderAction(fixture.orderId)).status)
+        .toBe(200)
+
+      await prisma.order.update({
+        where: { id: fixture.orderId },
+        data: {
+          expiresAt: new Date(Date.now() - 60000),
+        },
+      })
+
+      const { releaseOrderReservation } = await import(
+        '../src/modules/orders/release-service.js'
+      )
+
+      await expect(
+        releaseOrderReservation(fixture.orderId, true),
+      ).rejects.toMatchObject({ statusCode: 409 })
+
+      expect(
+        (await orderAction(fixture.orderId, 'cancel')).status,
+      ).toBe(409)
+
+      const order = await readPaymentOrder(fixture.orderId)
+
+      expect(order.status).toBe('PAID')
+      expect(order.items[0]!.reservationStatus).toBe('CONSUMED')
+      expect(await getStock(fixture.variantId)).toBe(3)
+    })
+
+    it('rejects manual payment without authorization', async () => {
+      const fixture = await makeConfirmedOrder()
+
+      const result = await orderAction(
+        fixture.orderId,
+        'pay',
+        false,
+      )
+
+      expect(result.status).toBe(401)
+
+      const order = await readPaymentOrder(fixture.orderId)
+
+      expect(order.status).toBe('NEW')
+      expect(order.paymentStatus).toBe('NOT_STARTED')
+      expect(order.items[0]!.reservationStatus).toBe('ACTIVE')
+      expect(await getStock(fixture.variantId)).toBe(3)
+    })
+
+    it('rejects manual payment of a legacy checkout order', async () => {
+      const fixture = await makeConfirmedOrder()
+
+      // Simulate an order without a linked Telegram request.
+      await prisma.orderRequest.update({
+        where: { id: fixture.requestId },
+        data: { orderId: null },
+      })
+
+      const result = await orderAction(fixture.orderId)
+
+      expect(result.status).toBe(409)
+      expect(result.data.code).toBe('INVALID_STATUS')
+
+      const order = await readPaymentOrder(fixture.orderId)
+
+      expect(order.status).toBe('NEW')
+      expect(order.paymentStatus).toBe('NOT_STARTED')
+      expect(order.items[0]!.reservationStatus).toBe('ACTIVE')
+      expect(await getStock(fixture.variantId)).toBe(3)
+    })
+
   },
 )
