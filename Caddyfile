@@ -24,3 +24,17 @@
         format json
     }
 }
+
+http://127.0.0.1:8081 {
+    bind 127.0.0.1
+
+    handle /healthz {
+        root * /srv
+        rewrite * /index.html
+        file_server
+    }
+
+    handle {
+        respond 404
+    }
+}
