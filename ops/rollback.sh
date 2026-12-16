@@ -19,6 +19,12 @@ flock -n 9 || {
     exit 1
 }
 
+if [[ -e .deploy-state/pending-release ]]; then
+    echo "An unfinished deployment exists."
+    echo "Use ops/recover.sh instead."
+    exit 1
+fi
+
 for file in current-release previous-release; do
     if [[ ! -s ".deploy-state/$file" ]]; then
         echo "Missing release state: $file"

@@ -35,11 +35,25 @@ compose() {
         "$@"
 }
 
+if [[ -e .deploy-state/pending-release ]]; then
+    echo "An unfinished deployment exists."
+    echo "Recover the previous working release first."
+    exit 1
+fi
+
+git cat-file -e "${RELEASE_SHA}^{commit}"
+
 echo "[1/8] Validating configuration"
 compose config --quiet
 
 echo "[2/8] Pulling release images"
 compose pull backend migration frontend
+
+printf '%s\n' "$RELEASE_SHA" \
+    > .deploy-state/pending-release.tmp
+
+mv .deploy-state/pending-release.tmp \
+   .deploy-state/pending-release
 
 echo "[3/8] Starting database"
 compose up -d --wait --wait-timeout 120 db
@@ -102,5 +116,7 @@ mv .deploy-state/current-release.tmp \
    .deploy-state/current-release
 
 compose ps
+
+rm -f .deploy-state/pending-release
 
 echo "DEPLOYMENT SUCCESSFUL: $RELEASE_SHA"
