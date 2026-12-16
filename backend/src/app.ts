@@ -1,3 +1,4 @@
+import { adminOrderRequestsRouter } from './modules/order-requests/admin-router.js'
 import { orderRequestsCreateRouter } from './modules/order-requests/create-router.js'
 import { adminOrdersRouter } from './modules/orders/admin-router.js'
 import { ordersCreateRouter } from './modules/orders/create-router.js'
@@ -35,6 +36,7 @@ app.use('/api/orders', ordersQuoteRouter)
 app.use('/api/orders', ordersCreateRouter)
 app.use('/api/order-requests', orderRequestsCreateRouter)
 app.use('/api/admin/orders', adminOrdersRouter)
+app.use('/api/admin/order-requests', adminOrderRequestsRouter)
 app.use('/api/admin', adminRouter)
 
 // Lightweight internal admin UI. Token lives only in the current page memory.
