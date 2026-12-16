@@ -1,0 +1,110 @@
+name: ODD Shop Production Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Full SHA of a successful release
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: oddshop-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/feature/production-deployment'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+
+    steps:
+      - name: Validate release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "Invalid release SHA"
+            exit 1
+          fi
+
+          runs="$(gh api \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$RELEASE_SHA&branch=feature%2Fproduction-deployment&event=push&status=success")"
+
+          if ! jq -e --arg sha "$RELEASE_SHA" \
+            '.workflow_runs | any(.head_sha == $sha and .conclusion == "success")' \
+            <<< "$runs" > /dev/null; then
+            echo "No successful CI run for this release"
+            exit 1
+          fi
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+
+          test -n "$SSH_PRIVATE_KEY"
+          test -n "$SSH_KNOWN_HOSTS"
+
+          install -d -m 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" \
+            > ~/.ssh/oddshop_deploy
+
+          printf '%s\n' "$SSH_KNOWN_HOSTS" \
+            > ~/.ssh/known_hosts
+
+          chmod 600 ~/.ssh/oddshop_deploy
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy release
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          SSH_HOST: ${{ secrets.PRODUCTION_HOST }}
+          SSH_USER: ${{ secrets.PRODUCTION_USER }}
+        run: |
+          set -euo pipefail
+
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+
+          ssh \
+            -i ~/.ssh/oddshop_deploy \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=3 \
+            "$SSH_USER@$SSH_HOST" \
+            bash -s -- "$RELEASE_SHA" <<'REMOTE'
+          set -euo pipefail
+
+          release="$1"
+
+          cd /opt/oddshop
+
+          git fetch origin feature/production-deployment
+
+          git merge-base --is-ancestor \
+            "$release" origin/feature/production-deployment
+
+          git cat-file -e "${release}^{commit}"
+
+          bash ops/deploy.sh "$release"
+          REMOTE
+
+      - name: Cleanup SSH credentials
+        if: always()
+        run: |
+          rm -f ~/.ssh/oddshop_deploy

@@ -43,6 +43,16 @@ fi
 
 git cat-file -e "${RELEASE_SHA}^{commit}"
 
+if [[ -n "$(git status --porcelain)" ]]; then
+    echo "Server working tree is not clean"
+    exit 1
+fi
+
+echo "Switching Git release under deployment lock"
+
+git checkout --detach "$RELEASE_SHA"
+
+
 echo "[1/8] Validating configuration"
 compose config --quiet
 
@@ -81,13 +91,13 @@ mv "${backup}.tmp" "$backup"
 echo "Backup saved: $backup"
 
 echo "[6/8] Applying migrations"
-compose run --rm --no-deps migration
+compose run --rm --no-deps --pull never migration
 
 echo "[7/8] Starting new release"
-compose up -d --no-deps --no-build \
+compose up -d --no-deps --no-build --pull never \
     --wait --wait-timeout 180 backend
 
-compose up -d --no-deps --no-build \
+compose up -d --no-deps --no-build --pull never \
     --wait --wait-timeout 120 frontend
 
 echo "[8/8] Checking backend health"
