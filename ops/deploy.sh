@@ -78,10 +78,19 @@ compose up -d --no-deps --no-build \
 
 echo "[8/8] Checking backend health"
 
+domain="$(compose exec -T frontend printenv SITE_ADDRESS)"
+
+echo "Checking public HTTPS endpoint"
+
+curl --fail --silent --show-error \
+    --retry 10 --retry-all-errors \
+    --retry-delay 3 --max-time 10 \
+    "https://${domain}/api/health" > /dev/null
+
 compose exec -T backend node -e \
     "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-if [[ -f .deploy-state/current-release ]]; then
+if [[ -f .deploy-state/current-release ]] && [[ "$(cat .deploy-state/current-release)" != "$RELEASE_SHA" ]]; then
     cp .deploy-state/current-release \
        .deploy-state/previous-release
 fi
