@@ -130,3 +130,84 @@ jobs:
             -f compose.production.yaml \
             run --rm --no-deps frontend \
             caddy validate --config /etc/caddy/Caddyfile
+
+  publish:
+    name: Publish Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs:
+      - containers
+
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/feature/production-deployment'
+
+    permissions:
+      contents: read
+      packages: write
+
+    env:
+      REGISTRY: ghcr.io
+      SELLER_USERNAME: ${{ vars.TELEGRAM_SELLER_USERNAME }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate release configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$SELLER_USERNAME" =~ ^[A-Za-z0-9_]{5,32}$ ]]; then
+            echo "Configure TELEGRAM_SELLER_USERNAME repository variable"
+            exit 1
+          fi
+
+          echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build release images
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          docker build \
+            --target runtime \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE_PREFIX-backend:$GITHUB_SHA" \
+            ./backend
+
+          docker build \
+            --target migration \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE_PREFIX-migration:$GITHUB_SHA" \
+            ./backend
+
+          docker build \
+            --target runtime \
+            --build-arg VITE_API_BASE_URL="" \
+            --build-arg VITE_TELEGRAM_CHECKOUT_ENABLED=true \
+            --build-arg "VITE_SELLER_TELEGRAM_USERNAME=$SELLER_USERNAME" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE_PREFIX-frontend:$GITHUB_SHA" \
+            .
+
+      - name: Push release images
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          docker push "$IMAGE_PREFIX-backend:$GITHUB_SHA"
+          docker push "$IMAGE_PREFIX-migration:$GITHUB_SHA"
+          docker push "$IMAGE_PREFIX-frontend:$GITHUB_SHA"
+
+          echo "Published release: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
