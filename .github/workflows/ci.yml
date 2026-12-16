@@ -1,0 +1,132 @@
+name: ODD Shop CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Security audit
+        run: npm audit --audit-level=high
+
+  backend:
+    name: Backend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: oddshop
+          POSTGRES_PASSWORD: mvp-local-test-only
+          POSTGRES_DB: oddshop_mvp_test
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd "pg_isready -U oddshop -d oddshop_mvp_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: postgresql://oddshop:mvp-local-test-only@127.0.0.1:55433/oddshop_mvp_test?schema=public
+      RUN_ORDER_INTEGRATION: "1"
+      ADMIN_TOKEN: local-mvp-testing-token-not-for-production
+      TELEGRAM_RESERVATION_MINUTES: "1440"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Apply database migrations
+        run: npm run db:deploy
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run all tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Security audit
+        run: npm audit --audit-level=high
+
+  containers:
+    name: Docker and Compose checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs:
+      - frontend
+      - backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate production Compose
+        run: |
+          docker compose \
+            --env-file .env.production.example \
+            -f compose.production.yaml \
+            config --quiet
+
+      - name: Build production images
+        run: |
+          docker compose \
+            --env-file .env.production.example \
+            -f compose.production.yaml \
+            build
+
+      - name: Validate Caddy configuration
+        run: |
+          docker compose \
+            --env-file .env.production.example \
+            -f compose.production.yaml \
+            run --rm --no-deps frontend \
+            caddy validate --config /etc/caddy/Caddyfile
