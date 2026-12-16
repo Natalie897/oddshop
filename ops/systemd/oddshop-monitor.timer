@@ -1,0 +1,11 @@
+[Unit]
+Description=Run ODD SHOP monitoring every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=15s
+Unit=oddshop-monitor.service
+
+[Install]
+WantedBy=timers.target
