@@ -34,6 +34,76 @@
       <div class="heading"><h2>Каталог</h2><button id="reload" class="secondary">Обновить</button></div>
       <div id="products"></div>
     </section>
+    <section class="panel" id="requests-panel" hidden>
+      <div class="heading">
+        <h2>Заявки покупателей</h2>
+        <button
+          id="requests-reload"
+          type="button"
+          class="secondary"
+        >
+          Обновить
+        </button>
+      </div>
+
+      <div class="hstack">
+        <label for="requests-status">Статус заявки</label>
+
+        <select id="requests-status">
+          <option value="">Все заявки</option>
+          <option value="NEW">Новые</option>
+          <option value="CONTACTED">Связались</option>
+          <option value="CONFIRMED">Подтверждённые</option>
+          <option value="CANCELLED">Отменённые</option>
+        </select>
+      </div>
+
+      <p
+        id="requests-message"
+        class="message"
+        role="status"
+        aria-live="polite"
+      ></p>
+
+      <div class="requests-table-wrap">
+        <table class="requests-table">
+          <thead>
+            <tr>
+              <th>№</th>
+              <th>Дата</th>
+              <th>Покупатель</th>
+              <th>Товаров</th>
+              <th>Сумма</th>
+              <th>Статус</th>
+              <th></th>
+            </tr>
+          </thead>
+
+          <tbody id="requests-body">
+            <tr>
+              <td colspan="7">
+                Заявки пока не загружены.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <button
+        id="requests-more"
+        type="button"
+        class="secondary"
+        hidden
+      >
+        Загрузить ещё
+      </button>
+
+      <section
+        id="request-details"
+        aria-label="Подробности заявки"
+        hidden
+      ></section>
+    </section>
   </main>
 </body>
 </html>
