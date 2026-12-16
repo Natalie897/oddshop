@@ -1,0 +1,15 @@
+services:
+  backend:
+    build: !reset null
+    image: ghcr.io/natalie897/oddshop-backend:${RELEASE_SHA:?Required}
+    pull_policy: always
+
+  migration:
+    build: !reset null
+    image: ghcr.io/natalie897/oddshop-migration:${RELEASE_SHA:?Required}
+    pull_policy: always
+
+  frontend:
+    build: !reset null
+    image: ghcr.io/natalie897/oddshop-frontend:${RELEASE_SHA:?Required}
+    pull_policy: always
