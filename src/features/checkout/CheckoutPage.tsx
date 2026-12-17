@@ -578,8 +578,7 @@ async function submitTelegramRequest() {
               </h2>
 
               <p className="mt-2 text-sm uppercase text-neutral-400">
-                We will discuss your order in Telegram.
-                These details are optional.
+                {t('We will discuss your order in Telegram. These details are optional.', 'Детали заказа обсудим в Telegram. Заполнение этих полей необязательно.')}
               </p>
 
               <div className="mt-6 grid gap-5">
@@ -622,12 +621,12 @@ async function submitTelegramRequest() {
                 {t('DELIVERY METHOD', 'СПОСОБ ДОСТАВКИ')}
               </h2>
               <p className="mt-2 text-sm uppercase text-neutral-400">
-                Demo choice only. Address and delivery booking will be added later.
+                {t('Delivery details will be agreed with the seller.', 'Адрес и детали доставки согласуем с продавцом.')}
               </p>
               <fieldset disabled={submitting} className="mt-6 grid gap-3 sm:grid-cols-2">
                 {([
-                  { value: 'cdek', name: 'CDEK' },
-                  { value: 'yandex', name: 'YANDEX DELIVERY' },
+                  { value: 'cdek', name: t('CDEK', 'СДЭК') },
+                  { value: 'yandex', name: t('YANDEX DELIVERY', 'ЯНДЕКС ДОСТАВКА') },
                 ] as const).map((option) => (
                   <label
                     key={option.value}
@@ -709,16 +708,14 @@ async function submitTelegramRequest() {
               {previousAttemptChanged && (
                 <div role="alert" className="mt-6 border border-amber-400 p-4 text-sm">
                   <p>
-                    A previous order request used different items or delivery.
-                    It may already have reserved stock. Do not retry with a new
-                    key unless you have checked that previous attempt.
+                    {t('A previous order may already have reserved items. Check it before starting a new order.', 'В предыдущем заказе товары уже могли быть зарезервированы. Проверьте его перед оформлением нового заказа.')}
                   </p>
                   <button
                     type="button"
                     onClick={discardPreviousAttempt}
                     className="mt-4 font-black uppercase underline underline-offset-4"
                   >
-                    DISCARD PREVIOUS ATTEMPT AND START NEW
+                    {t('DISCARD PREVIOUS ATTEMPT AND START NEW', 'ОФОРМИТЬ НОВЫЙ ЗАКАЗ')}
                   </button>
                 </div>
               )}
@@ -729,9 +726,7 @@ async function submitTelegramRequest() {
                   className="mt-6 border border-amber-400 p-4 text-sm"
                 >
                   <p>
-                    A previous request used different items or customer details.
-                    It may already have been saved. Check it before starting
-                    a new request.
+                    {t('A previous order may already have been saved. Check it before starting a new order.', 'Предыдущий заказ уже мог быть сохранён. Проверьте его перед оформлением нового заказа.')}
                   </p>
 
                   <button
@@ -744,7 +739,7 @@ async function submitTelegramRequest() {
                         setTelegramIntent(null)
                         setSubmitError(null)
                       } catch {
-                        setSubmitError('Could not clear the previous attempt.')
+                        setSubmitError(t('Could not clear the previous attempt.', 'Не удалось сбросить предыдущую попытку оформления.'))
                       }
                     }}
                     className="mt-4 font-black uppercase underline underline-offset-4"
