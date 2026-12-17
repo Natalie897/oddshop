@@ -68,6 +68,8 @@ services:
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${DOMAIN:?Required}
+      WWW_SITE_ADDRESS: ${WWW_SITE_ADDRESS:-www.${DOMAIN:?Required}}
+      CANONICAL_DOMAIN: ${DOMAIN:?Required}
     ports:
       - "80:80"
       - "443:443"

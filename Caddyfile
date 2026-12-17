@@ -38,3 +38,7 @@ http://127.0.0.1:8081 {
         respond 404
     }
 }
+
+{$WWW_SITE_ADDRESS:http://127.0.0.1:8082} {
+    redir https://{$CANONICAL_DOMAIN:oddshop.ru}{uri} permanent
+}
