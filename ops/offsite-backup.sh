@@ -12,7 +12,7 @@ mkdir -p .deploy-state
 exec 9>.deploy-state/deploy.lock
 flock -w 300 9
 
-if [[ -e .deploy-state/pending-release ]]; then
+if [[ -e .deploy-state/pending-release || -e .deploy-state/rollback-origin || -e .deploy-state/deploy-origin ]]; then
     echo "Unfinished deployment detected" >&2
     exit 1
 fi

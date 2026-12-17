@@ -46,6 +46,31 @@ jobs:
             exit 1
           fi
 
+          run_ids="$(jq -r --arg sha "$RELEASE_SHA" \
+            '.workflow_runs[] | select(.head_sha == $sha and .conclusion == "success") | .id' \
+            <<< "$runs")"
+
+          published=0
+
+          while IFS= read -r run_id; do
+            [[ "$run_id" =~ ^[0-9]+$ ]] || continue
+
+            jobs="$(gh api \
+              "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=latest&per_page=100")"
+
+            if jq -e \
+              '.jobs | any(.name == "Publish Docker images" and .conclusion == "success")' \
+              <<< "$jobs" > /dev/null; then
+              published=1
+              break
+            fi
+          done <<< "$run_ids"
+
+          if (( published != 1 )); then
+            echo "Release images were not successfully published"
+            exit 1
+          fi
+
       - name: Configure SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
@@ -101,7 +126,7 @@ jobs:
 
           git cat-file -e "${release}^{commit}"
 
-          bash ops/deploy.sh "$release"
+          bash /opt/oddshop-ops/deploy.sh "$release" < /dev/null
           REMOTE
 
       - name: Cleanup SSH credentials

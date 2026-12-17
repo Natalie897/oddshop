@@ -26,16 +26,9 @@ flock -n 9 || {
     exit 1
 }
 
-compose() {
-    docker compose \
-        --project-name oddshop-production \
-        --env-file .env.production \
-        -f compose.production.yaml \
-        -f compose.release.yaml \
-        "$@"
-}
 
-if [[ -e .deploy-state/pending-release ]]; then
+
+if [[ -e .deploy-state/pending-release || -e .deploy-state/rollback-origin || -e .deploy-state/deploy-origin ]]; then
     echo "An unfinished deployment exists."
     echo "Recover the previous working release first."
     exit 1
@@ -48,16 +41,69 @@ if [[ -n "$(git status --porcelain)" ]]; then
     exit 1
 fi
 
-echo "Switching Git release under deployment lock"
+if [[ ! -s .deploy-state/current-release ]]; then
+    echo "Initial deployment requires manual bootstrap"
+    exit 1
+fi
 
-git checkout --detach "$RELEASE_SHA"
+current="$(cat .deploy-state/current-release)"
+previous=""
 
+if [[ -f .deploy-state/previous-release ]]; then
+    previous="$(cat .deploy-state/previous-release)"
+fi
+
+[[ "$current" =~ ^[a-f0-9]{40}$ ]]
+git cat-file -e "${current}^{commit}"
+
+if [[ -n "$previous" ]]; then
+    [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
+    git cat-file -e "${previous}^{commit}"
+fi
+
+if [[ "$current" == "$RELEASE_SHA" ]]; then
+    echo "Requested release is already deployed"
+    exit 0
+fi
+
+if ! git diff --quiet "$current" "$RELEASE_SHA" -- \
+    compose.production.yaml compose.release.yaml; then
+    echo "Compose changes require manual deployment review"
+    exit 1
+fi
+
+
+release_config="$(mktemp -d)"
+
+git show "${RELEASE_SHA}:compose.production.yaml" \
+    > "$release_config/compose.production.yaml"
+
+git show "${RELEASE_SHA}:compose.release.yaml" \
+    > "$release_config/compose.release.yaml"
+
+compose() {
+    docker compose \
+        --project-name oddshop-production \
+        --project-directory "$PWD" \
+        --env-file "$PWD/.env.production" \
+        -f "$release_config/compose.production.yaml" \
+        -f "$release_config/compose.release.yaml" \
+        "$@"
+}
+
+trap 'rm -rf -- "$release_config"' EXIT
 
 echo "[1/8] Validating configuration"
 compose config --quiet
 
 echo "[2/8] Pulling release images"
 compose pull backend migration frontend
+
+printf '%s\n%s\n%s\n' "$current" "$previous" "$RELEASE_SHA" \
+    > .deploy-state/deploy-origin.tmp
+
+mv .deploy-state/deploy-origin.tmp \
+   .deploy-state/deploy-origin
 
 printf '%s\n' "$RELEASE_SHA" \
     > .deploy-state/pending-release.tmp
@@ -66,7 +112,7 @@ mv .deploy-state/pending-release.tmp \
    .deploy-state/pending-release
 
 echo "[3/8] Starting database"
-compose up -d --wait --wait-timeout 120 db
+compose up -d --no-recreate --wait --wait-timeout 120 db
 
 echo "[4/8] Stopping application traffic"
 compose stop frontend backend
@@ -91,7 +137,7 @@ mv "${backup}.tmp" "$backup"
 echo "Backup saved: $backup"
 
 echo "[6/8] Applying migrations"
-compose run --rm --no-deps --pull never migration
+compose run --rm --no-deps -T --pull never migration < /dev/null
 
 echo "[7/8] Starting new release"
 compose up -d --no-deps --no-build --pull never \
@@ -106,18 +152,31 @@ domain="$(compose exec -T frontend printenv SITE_ADDRESS)"
 
 echo "Checking public HTTPS endpoint"
 
-curl --fail --silent --show-error \
+response="$(curl --fail --silent --show-error \
+    --proto '=https' \
+    --connect-timeout 5 \
     --retry 10 --retry-all-errors \
     --retry-delay 3 --max-time 10 \
-    "https://${domain}/api/health" > /dev/null
+    "https://${domain}/api/health")"
+
+printf '%s' "$response" | python3 -c '
+import json
+import sys
+
+data = json.load(sys.stdin)
+
+if not isinstance(data, dict) or data.get("status") != "ok":
+    raise SystemExit("Unexpected public API health response")
+'
 
 compose exec -T backend node -e \
-    "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+    "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(10000)}).then(async r=>process.exit(r.ok&&(await r.json()).status==='ok'?0:1)).catch(()=>process.exit(1))"
 
-if [[ -f .deploy-state/current-release ]] && [[ "$(cat .deploy-state/current-release)" != "$RELEASE_SHA" ]]; then
-    cp .deploy-state/current-release \
-       .deploy-state/previous-release
-fi
+printf '%s\n' "$current" \
+    > .deploy-state/previous-release.tmp
+
+mv .deploy-state/previous-release.tmp \
+   .deploy-state/previous-release
 
 printf '%s\n' "$RELEASE_SHA" \
     > .deploy-state/current-release.tmp
@@ -128,5 +187,6 @@ mv .deploy-state/current-release.tmp \
 compose ps
 
 rm -f .deploy-state/pending-release
+rm -f .deploy-state/deploy-origin
 
 echo "DEPLOYMENT SUCCESSFUL: $RELEASE_SHA"

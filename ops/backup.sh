@@ -17,6 +17,11 @@ if [[ ! -f .env.production ]]; then
     exit 1
 fi
 
+if [[ -e .deploy-state/pending-release || -e .deploy-state/rollback-origin || -e .deploy-state/deploy-origin ]]; then
+    echo "Unfinished deployment or rollback detected" >&2
+    exit 1
+fi
+
 if [[ ! -f .deploy-state/current-release ]]; then
     echo "No deployed release found" >&2
     exit 1
@@ -30,20 +35,30 @@ if [[ ! "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ ]]; then
     exit 1
 fi
 
+release_config="$(mktemp -d)"
+
+git show "${RELEASE_SHA}:compose.production.yaml" \
+    > "$release_config/compose.production.yaml"
+
+git show "${RELEASE_SHA}:compose.release.yaml" \
+    > "$release_config/compose.release.yaml"
+
 compose() {
     docker compose \
         --project-name oddshop-production \
-        --env-file .env.production \
-        -f compose.production.yaml \
-        -f compose.release.yaml \
+        --project-directory "$PWD" \
+        --env-file "$PWD/.env.production" \
+        -f "$release_config/compose.production.yaml" \
+        -f "$release_config/compose.release.yaml" \
         "$@"
 }
+
 
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 backup="backups/daily-${timestamp}.dump"
 tmp="${backup}.tmp"
 
-trap 'rm -f -- "$tmp"' EXIT
+trap 'rm -f -- "$tmp"; rm -rf -- "$release_config"' EXIT
 
 echo "Creating PostgreSQL backup"
 

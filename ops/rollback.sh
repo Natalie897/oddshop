@@ -4,7 +4,7 @@ umask 077
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-trap 'echo "Rollback failed. Inspect application logs." >&2' ERR
+trap 'echo "Rollback failed. Inspect logs and pending release before retrying." >&2' ERR
 
 if [[ ! -f .env.production ]]; then
     echo "Missing production environment"
@@ -19,7 +19,7 @@ flock -n 9 || {
     exit 1
 }
 
-if [[ -e .deploy-state/pending-release ]]; then
+if [[ -e .deploy-state/pending-release || -e .deploy-state/rollback-origin || -e .deploy-state/deploy-origin ]]; then
     echo "An unfinished deployment exists."
     echo "Use ops/recover.sh instead."
     exit 1
@@ -51,7 +51,7 @@ fi
 
 echo "[1/6] Checking migration compatibility"
 
-if ! git diff --quiet "$previous" "$current" -- backend/prisma; then
+if ! git diff --quiet "$previous" "$current" -- backend/prisma backend/prisma.config.ts; then
     echo "Prisma schema or migrations differ."
     echo "Automatic rollback is blocked."
     exit 1
@@ -59,12 +59,23 @@ fi
 
 export RELEASE_SHA="$previous"
 
+release_config="$(mktemp -d)"
+
+trap 'rm -rf -- "$release_config"' EXIT
+
+git show "${RELEASE_SHA}:compose.production.yaml" \
+    > "$release_config/compose.production.yaml"
+
+git show "${RELEASE_SHA}:compose.release.yaml" \
+    > "$release_config/compose.release.yaml"
+
 compose() {
     docker compose \
         --project-name oddshop-production \
-        --env-file .env.production \
-        -f compose.production.yaml \
-        -f compose.release.yaml \
+        --project-directory "$PWD" \
+        --env-file "$PWD/.env.production" \
+        -f "$release_config/compose.production.yaml" \
+        -f "$release_config/compose.release.yaml" \
         "$@"
 }
 
@@ -81,17 +92,29 @@ echo "[4/6] Checking database migrations"
 
 compose pull migration
 
-compose run --rm --no-deps migration \
+compose run --rm --no-deps -T --pull never migration \
     npx --no-install prisma migrate status
 
 echo "[5/6] Restoring application version"
 
+printf '%s\n%s\n' "$current" "$previous" \
+    > .deploy-state/rollback-origin.tmp
+
+mv .deploy-state/rollback-origin.tmp \
+   .deploy-state/rollback-origin
+
+printf '%s\n' "$previous" \
+    > .deploy-state/pending-release.tmp
+
+mv .deploy-state/pending-release.tmp \
+   .deploy-state/pending-release
+
 compose stop frontend backend
 
-compose up -d --no-deps --no-build \
+compose up -d --no-deps --no-build --pull never \
     --wait --wait-timeout 180 backend
 
-compose up -d --no-deps --no-build \
+compose up -d --no-deps --no-build --pull never \
     --wait --wait-timeout 120 frontend
 
 echo "[6/6] Checking application health"
@@ -100,13 +123,25 @@ domain="$(compose exec -T frontend printenv SITE_ADDRESS)"
 
 echo "Checking public HTTPS endpoint"
 
-curl --fail --silent --show-error \
+response="$(curl --fail --silent --show-error \
+    --proto '=https' \
+    --connect-timeout 5 \
     --retry 10 --retry-all-errors \
     --retry-delay 3 --max-time 10 \
-    "https://${domain}/api/health" > /dev/null
+    "https://${domain}/api/health")"
+
+printf '%s' "$response" | python3 -c '
+import json
+import sys
+
+data = json.load(sys.stdin)
+
+if not isinstance(data, dict) or data.get("status") != "ok":
+    raise SystemExit("Unexpected public API health response")
+'
 
 compose exec -T backend node -e \
-    "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+    "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(10000)}).then(async r=>process.exit(r.ok&&(await r.json()).status==='ok'?0:1)).catch(()=>process.exit(1))"
 
 printf '%s\n' "$previous" \
     > .deploy-state/current-release.tmp
@@ -121,5 +156,8 @@ mv .deploy-state/previous-release.tmp \
    .deploy-state/previous-release
 
 compose ps
+
+rm -f .deploy-state/pending-release
+rm -f .deploy-state/rollback-origin
 
 echo "ROLLBACK SUCCESSFUL: $previous"

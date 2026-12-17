@@ -79,8 +79,8 @@ else
     warn "CPU measurement unavailable"
 fi
 
-if [[ -f .deploy-state/pending-release ]]; then
-    warn "Unfinished deployment"
+if [[ -e .deploy-state/pending-release || -e .deploy-state/rollback-origin || -e .deploy-state/deploy-origin ]]; then
+    warn "Unfinished deployment or rollback"
 fi
 
 if [[ -d backups ]] && \
