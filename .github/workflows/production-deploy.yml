@@ -126,7 +126,20 @@ jobs:
 
           git cat-file -e "${release}^{commit}"
 
-          bash /opt/oddshop-ops/deploy.sh "$release" < /dev/null
+          unit="oddshop-deploy-$(date -u +%Y%m%dT%H%M%SZ)-$$"
+
+          echo "Deployment unit: $unit"
+
+          sudo -n systemd-run \
+            --unit="$unit" \
+            --uid="$(id -un)" \
+            --gid="$(id -gn)" \
+            --property=WorkingDirectory=/opt/oddshop \
+            --property=RuntimeMaxSec=25min \
+            --property=RemainAfterExit=yes \
+            --wait \
+            /usr/bin/bash /opt/oddshop-ops/deploy.sh "$release" \
+            < /dev/null
           REMOTE
 
       - name: Cleanup SSH credentials

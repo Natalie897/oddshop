@@ -86,8 +86,13 @@ case "$*" in
             test -s .deploy-state/rollback-origin || \
             test -s .deploy-state/deploy-origin
         ;;
+    *"pg_isready"*)
+        if [[ "$SCENARIO" == "missing_db" ]]; then
+            exit 1
+        fi
+        ;;
     *" up "*" db")
-        [[ "$*" == *"--no-recreate"* ]]
+        exit 99
         ;;
     *"pg_dump"*)
         if [[ "$SCENARIO" == "backup_failure" ]]; then
@@ -130,6 +135,11 @@ esac
 
         executable("curl", """#!/bin/bash
 case "$SCENARIO" in
+    redirect)
+        echo '{"status":"ok"}'
+        echo 302
+        exit 0
+        ;;
     invalid_json)
         echo 'not json'
         ;;
@@ -143,6 +153,7 @@ case "$SCENARIO" in
         echo '{"status":"ok"}'
         ;;
 esac
+echo 200
 """)
 
         executable("mv", """#!/bin/bash
@@ -246,7 +257,7 @@ exec /bin/rm "$@"
                         check(value("previous-release") == current, "Wrong previous SHA")
                         check(clean(), "Deployment markers remain")
 
-                    elif mode in ("compose_changed", "pull_failure"):
+                    elif mode in ("compose_changed", "pull_failure", "missing_db"):
                         check(result.returncode != 0, "Preflight should fail")
                         check(clean(), "Unexpected journal")
                         check(value("current-release") == current, "Current changed")
@@ -363,6 +374,8 @@ cases = [
     ("Existing pending release blocks rollback", "existing_pending"),
     ("Failed recovery retains journal", "recovery_failure"),
     ("Successful deployment", "deploy:healthy"),
+    ("Missing database blocked", "deploy:missing_db"),
+    ("HTTP redirect rejected", "deploy:redirect"),
     ("Compose changes blocked", "deploy:compose_changed"),
     ("Deploy image pull failure", "deploy:pull_failure"),
     ("Deploy backup failure and recovery", "deploy:backup_failure"),

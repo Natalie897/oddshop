@@ -73,7 +73,8 @@ if ! git diff --quiet "$current" "$RELEASE_SHA" -- \
 fi
 
 
-release_config="$(mktemp -d)"
+release_config="$PWD/.deploy-state/releases/$RELEASE_SHA"
+mkdir -p "$release_config"
 
 git show "${RELEASE_SHA}:compose.production.yaml" \
     > "$release_config/compose.production.yaml"
@@ -91,13 +92,15 @@ compose() {
         "$@"
 }
 
-trap 'rm -rf -- "$release_config"' EXIT
 
 echo "[1/8] Validating configuration"
 compose config --quiet
 
 echo "[2/8] Pulling release images"
 compose pull backend migration frontend
+
+echo "Checking existing production database"
+compose exec -T db pg_isready -U oddshop -d oddshop
 
 printf '%s\n%s\n%s\n' "$current" "$previous" "$RELEASE_SHA" \
     > .deploy-state/deploy-origin.tmp
@@ -111,8 +114,8 @@ printf '%s\n' "$RELEASE_SHA" \
 mv .deploy-state/pending-release.tmp \
    .deploy-state/pending-release
 
-echo "[3/8] Starting database"
-compose up -d --no-recreate --wait --wait-timeout 120 db
+echo "[3/8] Verifying existing database"
+compose exec -T db pg_isready -U oddshop -d oddshop
 
 echo "[4/8] Stopping application traffic"
 compose stop frontend backend
@@ -157,7 +160,12 @@ response="$(curl --fail --silent --show-error \
     --connect-timeout 5 \
     --retry 10 --retry-all-errors \
     --retry-delay 3 --max-time 10 \
+    --write-out '\n%{http_code}' \
     "https://${domain}/api/health")"
+
+http_code="${response##*$'\n'}"
+test "$http_code" = 200
+response="${response%$'\n'*}"
 
 printf '%s' "$response" | python3 -c '
 import json
@@ -170,7 +178,7 @@ if not isinstance(data, dict) or data.get("status") != "ok":
 '
 
 compose exec -T backend node -e \
-    "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(10000)}).then(async r=>process.exit(r.ok&&(await r.json()).status==='ok'?0:1)).catch(()=>process.exit(1))"
+    "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(10000),redirect:'error'}).then(async r=>process.exit(r.status===200&&(await r.json()).status==='ok'?0:1)).catch(()=>process.exit(1))"
 
 printf '%s\n' "$current" \
     > .deploy-state/previous-release.tmp

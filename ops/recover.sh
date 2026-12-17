@@ -99,9 +99,9 @@ fi
 
 export RELEASE_SHA="$current"
 
-release_config="$(mktemp -d)"
+release_config="$PWD/.deploy-state/releases/$RELEASE_SHA"
+mkdir -p "$release_config"
 
-trap 'rm -rf -- "$release_config"' EXIT
 
 git show "${RELEASE_SHA}:compose.production.yaml" \
     > "$release_config/compose.production.yaml"
@@ -146,7 +146,7 @@ compose up -d --no-deps --no-build --pull never \
 echo "[6/6] Checking application health"
 
 compose exec -T backend node -e \
-    "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(10000)}).then(async r=>process.exit(r.ok&&(await r.json()).status==='ok'?0:1)).catch(()=>process.exit(1))"
+    "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(10000),redirect:'error'}).then(async r=>process.exit(r.status===200&&(await r.json()).status==='ok'?0:1)).catch(()=>process.exit(1))"
 
 domain="$(compose exec -T frontend printenv SITE_ADDRESS)"
 
@@ -155,7 +155,12 @@ response="$(curl --fail --silent --show-error \
     --connect-timeout 5 \
     --retry 10 --retry-all-errors \
     --retry-delay 3 --max-time 10 \
+    --write-out '\n%{http_code}' \
     "https://${domain}/api/health")"
+
+http_code="${response##*$'\n'}"
+test "$http_code" = 200
+response="${response%$'\n'*}"
 
 printf '%s' "$response" | python3 -c '
 import json
