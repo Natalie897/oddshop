@@ -8,6 +8,7 @@ export const products: Product[] = [
     id: 'odd-cap-checkered',
     name: 'ODD CAP - CHECKERED',
     price: 5200,
+    discountPercent: 15,
     images: [
       assetUrl('/images/products/gallery/odd-cap-checkered-01.webp'),
       assetUrl('/images/products/gallery/odd-cap-checkered-02.webp'),
@@ -21,6 +22,7 @@ export const products: Product[] = [
     id: 'odd-cap-black',
     name: 'ODD CAP - BLACK',
     price: 5200,
+    discountPercent: 15,
     images: [
       assetUrl('/images/products/gallery/odd-cap-black-01.webp'),
       assetUrl('/images/products/gallery/odd-cap-black-02.webp'),
@@ -34,6 +36,7 @@ export const products: Product[] = [
     id: 'odd-cap-dark-blue',
     name: 'ODD CAP - DARK BLUE',
     price: 5200,
+    discountPercent: 15,
     images: [
       assetUrl('/images/products/gallery/odd-cap-dark-blue-01.webp'),
       assetUrl('/images/products/gallery/odd-cap-dark-blue-02.webp'),
@@ -47,6 +50,7 @@ export const products: Product[] = [
     id: 'odd-cap-jeans',
     name: 'ODD CAP - JEANS',
     price: 5200,
+    discountPercent: 15,
     images: [
       assetUrl('/images/products/gallery/odd-cap-jeans-01.webp'),
       assetUrl('/images/products/gallery/odd-cap-jeans-02.webp'),
@@ -61,6 +65,7 @@ export const products: Product[] = [
     id: 'odd-cap-beige',
     name: 'ODD CAP - BEIGE',
     price: 5200,
+    discountPercent: 15,
     images: [
       assetUrl('/images/products/gallery/odd-cap-beige-01.webp'),
       assetUrl('/images/products/gallery/odd-cap-beige-02.webp'),
@@ -74,6 +79,7 @@ export const products: Product[] = [
     id: 'odd-tote-dark-blue',
     name: 'BAG BLU - NEW EDITION 2026',
     price: 2700,
+    discountPercent: 15,
     images: [
       assetUrl('/images/products/gallery/odd-tote-dark-blue-01.webp'),
     ],
@@ -84,6 +90,7 @@ export const products: Product[] = [
     id: 'odd-cap-gray',
     name: 'ODD CAP - GRAY',
     price: 5200,
+    discountPercent: 15,
     images: [
       assetUrl('/images/products/gallery/odd-cap-gray-01.webp'),
       assetUrl('/images/products/gallery/odd-cap-gray-02.webp'),
@@ -97,6 +104,7 @@ export const products: Product[] = [
     id: 'odd-tee-black',
     name: 'T-SHIRT - 1 EDITION 2026',
     price: 4900,
+    discountPercent: 15,
     images: [
       assetUrl('/images/products/gallery/odd-tee-black-01.webp'),
       assetUrl('/images/products/gallery/odd-tee-black-02.webp'),
@@ -110,6 +118,7 @@ export const products: Product[] = [
     id: 'odd-cap-brown',
     name: 'ODD CAP - BROWN',
     price: 5200,
+    discountPercent: 15,
     images: [
       assetUrl('/images/products/gallery/odd-cap-brown-01.webp'),
       assetUrl('/images/products/gallery/odd-cap-brown-02.webp'),

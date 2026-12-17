@@ -5,6 +5,7 @@ interface ApiProduct {
   id: string
   name: string
   price: number | null
+  discountPercent: number
   description: string | null
   category: string
   sku: string

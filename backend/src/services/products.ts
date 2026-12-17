@@ -13,6 +13,7 @@ export function toPublicProduct(product: ProductRecord) {
     description: product.description,
     category: product.category,
     sku: product.sku,
+    discountPercent: product.discountPercent,
     images: [...product.images].sort((a, b) => a.position - b.position).map(image => image.url),
     // Compatible with the frontend's original Product fields.
     price: variants.length ? Math.min(...variants.map(v => v.priceRub)) : null,

@@ -73,6 +73,7 @@ export async function createReservedOrder(
       name: variant.product.name,
       size: variant.size,
       priceRub: variant.priceRub,
+      discountPercent: variant.product.discountPercent,
       stock: variant.stock,
     })),
     input.deliveryMethod,

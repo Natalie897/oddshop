@@ -7,9 +7,13 @@ import {
   selectCartTotal,
   selectCanCheckout,
 } from './store/useCartStore'
+import { getDiscountedPriceRub } from '../../utils/pricing'
 
-const formatPrice = (price: number) =>
-  new Intl.NumberFormat('ru-RU').format(price)
+
+const formatPrice = (price: number): string =>
+  `${new Intl.NumberFormat('ru-RU', {
+    maximumFractionDigits: 2,
+  }).format(price)} ₽`
 
 export default function CartPage({ catalogError = null }: { catalogError?: string | null }) {
   const { language, t } = useLanguage()
@@ -130,11 +134,34 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
                           {size ? `${t('SIZE', 'РАЗМЕР')} ${size === 'ONE SIZE' ? t('ONE SIZE', 'ЕДИНЫЙ РАЗМЕР') : size}` : t('ONE SIZE', 'ЕДИНЫЙ РАЗМЕР')}
                         </p>
 
-                        <p className="mt-2 text-[16px] font-bold uppercase">
-                          {product.price === null
-                            ? t('PRICE TBC', 'ЦЕНА УТОЧНЯЕТСЯ')
-                            : `${formatPrice(product.price * quantity)} ₽`}
-                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[16px] font-bold uppercase">
+                          {product.price === null ? (
+                            <span>{t('PRICE TBC', 'ЦЕНА УТОЧНЯЕТСЯ')}</span>
+                          ) : (
+                            <>
+                              {product.discountPercent > 0 && (
+                                <span className="text-neutral-400 line-through">
+                                  {formatPrice(product.price * quantity)}
+                                </span>
+                              )}
+
+                              <span className="text-white">
+                                {formatPrice(
+                                  (getDiscountedPriceRub(
+                                    product.price,
+                                    product.discountPercent
+                                  ) ?? 0) * quantity
+                                )}
+                              </span>
+
+                              {product.discountPercent > 0 && (
+                                <span className="text-[13px] text-white">
+                                  −{product.discountPercent}%
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </div>
 
                         {availableStock === 0 && (
                           <p className="mt-3 text-xs font-bold uppercase text-red-400">
@@ -238,7 +265,7 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
 
                 <span>
                   {canCheckout
-                    ? `${formatPrice(total)} ₽`
+                    ? formatPrice(total)
                     : t('TBC', 'УТОЧНЯЕТСЯ')}
                 </span>
               </div>
@@ -262,7 +289,7 @@ export default function CartPage({ catalogError = null }: { catalogError?: strin
 
               <p className="mt-5 text-[12px] uppercase leading-relaxed text-neutral-400">
                 {canCheckout
-                  ? t('SHIPPING AND DISCOUNT ARE CALCULATED AT CHECKOUT.', 'ДОСТАВКА И СКИДКА РАССЧИТЫВАЮТСЯ ПРИ ОФОРМЛЕНИИ.')
+                  ? t('SHIPPING IS CALCULATED AT CHECKOUT. DISCOUNT IS INCLUDED.', 'СКИДКА УЖЕ УЧТЕНА. ДОСТАВКА РАССЧИТЫВАЕТСЯ ПРИ ОФОРМЛЕНИИ.')
                   : t('SOME ITEMS ARE UNAVAILABLE.', 'НЕКОТОРЫЕ ТОВАРЫ НЕДОСТУПНЫ.')}
               </p>
             </aside>

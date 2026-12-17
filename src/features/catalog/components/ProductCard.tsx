@@ -3,11 +3,17 @@ import { useLanguage, productName } from '../../../i18n/LanguageContext'
 import { assetUrl } from '../../../utils/assetUrl'
 
 import type { Product } from '../../../types/product'
+import { getDiscountedPriceRub } from '../../../utils/pricing'
 
 interface ProductCardProps {
   product: Product
   onClick?: () => void
 }
+
+const formatPrice = (price: number): string =>
+  `${new Intl.NumberFormat('ru-RU', {
+    maximumFractionDigits: 2,
+  }).format(price)} ₽`
 
 export function ProductCard({
   product,
@@ -45,11 +51,34 @@ export function ProductCard({
             {productName(product, language)}
           </h2>
 
-          <p className="mt-3 font-['Barlow_Condensed'] text-[12px] font-semibold uppercase leading-tight md:mt-1 md:text-[13px]">
-            {product.price === null
-              ? t('PRICE TBC', 'ЦЕНА УТОЧНЯЕТСЯ')
-              : product.price.toLocaleString('ru-RU') + ' ₽'}
-          </p>
+          <div className="mt-3 font-['Barlow_Condensed'] text-[13px] font-semibold uppercase leading-tight md:mt-1">
+            {product.price === null ? (
+              <span>{t('PRICE TBC', 'ЦЕНА УТОЧНЯЕТСЯ')}</span>
+            ) : (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {product.discountPercent > 0 && (
+                  <span className="text-neutral-500 line-through">
+                    {formatPrice(product.price)}
+                  </span>
+                )}
+
+                <span className="text-[15px] font-bold text-black">
+                  {formatPrice(
+                    getDiscountedPriceRub(
+                      product.price,
+                      product.discountPercent
+                    ) ?? product.price
+                  )}
+                </span>
+
+                {product.discountPercent > 0 && (
+                  <span className="text-[12px] font-bold text-black">
+                    −{product.discountPercent}%
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
 
           {product.sku && (
             <p className="mt-2 hidden font-['Barlow_Condensed'] text-[10px] uppercase tracking-[1.2px] text-neutral-500 md:block">

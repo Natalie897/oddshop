@@ -71,17 +71,21 @@ function productRow(product) {
   const name = input(product.name)
   const category = input(product.category)
   const sku = input(product.sku)
+  const discount = input(product.discountPercent ?? 15, 'number')
+  discount.min = '0'
+  discount.max = '100'
+  discount.step = '1'
   const description = textarea(product.description)
   const active = document.createElement('input')
   active.type = 'checkbox'; active.checked = product.active; active.style.width = 'auto'
-  grid.append(labeled('Название', name), labeled('Категория', category), labeled('SKU товара', sku), labeled('Описание', description), labeled('Активен в каталоге', active))
+  grid.append(labeled('Название', name), labeled('Категория', category), labeled('SKU товара', sku), labeled('Скидка, %', discount), labeled('Описание', description), labeled('Активен в каталоге', active))
   const images = textarea(product.images.join('\n'))
   images.className = 'photos'
   const actions = document.createElement('div')
   actions.className = 'actions'
   actions.append(
     button('Сохранить товар', async () => {
-      await api(`/api/admin/products/${encodeURIComponent(product.id)}`, 'PATCH', { name: name.value, category: category.value, sku: sku.value, description: description.value, active: active.checked })
+      await api(`/api/admin/products/${encodeURIComponent(product.id)}`, 'PATCH', { name: name.value, category: category.value, sku: sku.value, description: description.value, active: active.checked, discountPercent: Number(discount.value) })
       await load()
     }),
     button('Сохранить фотографии', async () => {
@@ -724,6 +728,7 @@ $('create-form').addEventListener('submit', async event => {
   const rawSizes = String(fields.get('sizes')).split(',').map(v => v.trim()).filter(Boolean)
   const sizes = rawSizes.length ? rawSizes : [null]
   const priceRub = Number(fields.get('priceRub'))
+  const discountPercent = Number(fields.get('discountPercent'))
   const images = String(fields.get('images')).split('\n').map(v => v.trim()).filter(Boolean)
   const product = {
     id,
@@ -731,6 +736,7 @@ $('create-form').addEventListener('submit', async event => {
     category: String(fields.get('category')).trim(),
     sku: String(fields.get('sku')).trim(),
     description: String(fields.get('description')).trim(),
+    discountPercent,
     images,
     variants: sizes.map(size => ({
       sku: `${id}-${(size || 'default').toLowerCase().replace(/\s+/g, '-')}`,

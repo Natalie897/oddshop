@@ -16,7 +16,7 @@ export interface OrderQuote {
   status: string
   currency: string
   deliveryMethod: DeliveryMethod
-  discountPercent: number
+  discountPercent: number | null
   subtotalKop: number
   discountTotalKop: number
   deliveryPriceKop: number
@@ -28,6 +28,7 @@ export interface OrderQuote {
     originalTotalKop: number
     discountKop: number
     lineTotalKop: number
+    discountPercent: number
   }>
 }
 

@@ -12,6 +12,7 @@ const variantSku = z.string().trim().min(2).max(100)
 const productSku = z.string().trim().min(2).max(80)
 const size = z.string().trim().min(1).max(30).nullable()
 const amount = z.number().int().min(0).max(10_000_000)
+const discountPercent = z.number().int().min(0).max(100)
 
 export const createVariantSchema = z.strictObject({
   sku: variantSku,
@@ -28,6 +29,7 @@ export const createProductSchema = z.strictObject({
   category: z.string().trim().min(2).max(50),
   sku: productSku,
   active: z.boolean().default(true),
+  discountPercent: discountPercent.default(15),
   images: z.array(imagePath).max(20).default([]),
   variants: z.array(createVariantSchema).min(1).max(30),
 }).superRefine((data, ctx) => {
@@ -47,6 +49,7 @@ export const updateProductSchema = z.strictObject({
   category: z.string().trim().min(2).max(50).optional(),
   sku: productSku.optional(),
   active: z.boolean().optional(),
+  discountPercent: discountPercent.optional(),
 }).refine(value => Object.keys(value).length > 0, 'At least one field is required')
 
 export const updateVariantSchema = z.strictObject({

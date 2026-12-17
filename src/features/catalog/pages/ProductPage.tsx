@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import type { Product } from '../../../types/product'
 import { useCartStore } from '../../cart/store/useCartStore'
 import AnimatedAccordion from '../../../components/ui/AnimatedAccordion'
+import { getDiscountedPriceRub } from '../../../utils/pricing'
 
 interface ProductPageProps {
   product: Product
@@ -46,11 +47,16 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
     (!requiresSize || selectedSize !== null) &&
     Boolean(selectedVariant && selectedVariant.stock > 0)
 
-  const formattedPrice =
-    product.price === null
-      ? t('PRICE TBC', 'ЦЕНА УТОЧНЯЕТСЯ')
-      : `${product.price.toLocaleString('ru-RU')} ₽`
+  const formatPrice = (price: number): string =>
+    `${new Intl.NumberFormat('ru-RU', {
+      maximumFractionDigits: 2,
+    }).format(price)} ₽`
 
+  const discountedPrice = getDiscountedPriceRub(
+    product.price,
+    product.discountPercent
+  )
+  
   function toggleSection(section: string) {
     setOpenSection((current) =>
       current === section ? null : section
@@ -128,9 +134,31 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
       </div>
 
       {/* PRICE */}
-      <p className="text-[18px] font-bold uppercase lg:text-right lg:text-[14px]">
-        {formattedPrice}
-      </p>
+      <div className="font-['Barlow_Condensed'] lg:text-right">
+        {product.price === null || discountedPrice === null ? (
+          <p className="text-[18px] font-bold uppercase">
+            {t('PRICE TBC', 'ЦЕНА УТОЧНЯЕТСЯ')}
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+            {product.discountPercent > 0 && (
+              <span className="text-[15px] text-neutral-400 line-through">
+                {formatPrice(product.price)}
+              </span>
+            )}
+
+            <span className="text-[22px] font-bold text-white">
+              {formatPrice(discountedPrice)}
+            </span>
+
+            {product.discountPercent > 0 && (
+              <span className="text-[14px] font-bold text-white">
+                −{product.discountPercent}%
+              </span>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* SINGLE SIZE */}
       {sizes.length === 1 && (
