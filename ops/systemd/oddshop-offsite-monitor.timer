@@ -1,0 +1,11 @@
+[Unit]
+Description=Check ODD SHOP offsite backups every hour
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1h
+AccuracySec=1min
+Unit=oddshop-offsite-monitor.service
+
+[Install]
+WantedBy=timers.target

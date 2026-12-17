@@ -1,0 +1,18 @@
+[Unit]
+Description=ODD SHOP offsite backup monitoring
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=oddshop
+Group=oddshop
+WorkingDirectory=/opt/oddshop
+Environment=HOME=/home/oddshop
+ExecStart=/usr/bin/bash /opt/oddshop/ops/offsite-monitor.sh
+TimeoutStartSec=120
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
