@@ -136,7 +136,6 @@ jobs:
             --gid="$(id -gn)" \
             --property=WorkingDirectory=/opt/oddshop \
             --property=RuntimeMaxSec=25min \
-            --property=RemainAfterExit=yes \
             --wait \
             /usr/bin/bash /opt/oddshop-ops/deploy.sh "$release" \
             < /dev/null
