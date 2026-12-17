@@ -125,6 +125,73 @@ else
     warn "Docker daemon unavailable"
 fi
 
+echo "===== HTTPS CHECKS ====="
+
+domain="oddshop.ru"
+
+if api_response="$(curl \
+    --fail --silent --show-error \
+    --proto '=https' \
+    --connect-timeout 5 \
+    --max-time 10 \
+    --max-filesize 65536 \
+    --write-out '\n%{http_code}' \
+    "https://${domain}/api/health")"; then
+
+    api_status="${api_response##*$'\n'}"
+    api_body="${api_response%$'\n'*}"
+
+    if [[ "$api_status" == "200" ]] && \
+        printf '%s' "$api_body" | python3 -c '
+import json
+import sys
+
+try:
+    data = json.load(sys.stdin)
+    valid = isinstance(data, dict) and data.get("status") == "ok"
+except (ValueError, TypeError):
+    valid = False
+
+sys.exit(0 if valid else 1)
+'; then
+        ok "Public HTTPS API is healthy"
+    else
+        warn "Public API returned unexpected status or response"
+    fi
+else
+    warn "Public HTTPS API unavailable"
+fi
+
+if frontend_status="$(curl \
+    --fail --silent --show-error \
+    --proto '=https' \
+    --connect-timeout 5 \
+    --max-time 10 \
+    --output /dev/null \
+    --write-out '%{http_code}' \
+    "https://${domain}/")" && \
+    [[ "$frontend_status" == "200" ]]; then
+
+    ok "Public HTTPS frontend is available"
+else
+    warn "Public HTTPS frontend unavailable"
+fi
+
+if redirect="$(curl \
+    --silent --show-error \
+    --proto '=https' \
+    --connect-timeout 5 \
+    --max-time 10 \
+    --output /dev/null \
+    --write-out '%{http_code} %{redirect_url}' \
+    "https://www.${domain}/catalog?monitor=1")" && \
+    [[ "$redirect" == "301 https://${domain}/catalog?monitor=1" ]]; then
+
+    ok "WWW canonical redirect is correct"
+else
+    warn "WWW canonical redirect failed"
+fi
+
 echo "Total warnings: $issues"
 
 if (( issues > 0 )); then
