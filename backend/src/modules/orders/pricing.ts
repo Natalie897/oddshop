@@ -11,9 +11,9 @@ export type VariantSnapshot = {
   size: string | null;
   priceRub: number;
   stock: number;
+  discountPercent: number;
 };
 
-const DISCOUNT_PERCENT = 15;
 const DELIVERY_KOP = 38000;
 
 export class OrderQuoteError extends Error {}
@@ -53,11 +53,18 @@ export function calculateOrderQuote(
     if (!Number.isSafeInteger(variant.priceRub) || variant.priceRub < 0) {
       throw new OrderQuoteError("Invalid product price");
     }
+    if (
+      !Number.isInteger(variant.discountPercent) ||
+      variant.discountPercent < 0 ||
+      variant.discountPercent > 100
+    ) {
+      throw new OrderQuoteError("Invalid discount percentage");
+    }
 
     const unitPriceKop = variant.priceRub * 100;
     const originalTotalKop = unitPriceKop * item.quantity;
     const discountKop = Math.round(
-      unitPriceKop * DISCOUNT_PERCENT / 100
+      unitPriceKop * variant.discountPercent / 100
     ) * item.quantity;
 
     return {
@@ -66,6 +73,7 @@ export function calculateOrderQuote(
       name: variant.name,
       size: variant.size,
       quantity: item.quantity,
+      discountPercent: variant.discountPercent, // ← НОВАЯ СТРОКА
       unitPriceKop,
       originalTotalKop,
       discountKop,
@@ -86,12 +94,22 @@ export function calculateOrderQuote(
   if (!Number.isSafeInteger(totalKop)) {
     throw new OrderQuoteError("Order total exceeds allowed range");
   }
+  
+  const firstLine = lines[0];
+
+  const discountPercent =
+    firstLine !== undefined &&
+    lines.every(line =>
+      line.discountPercent === firstLine.discountPercent
+    )
+      ? firstLine.discountPercent
+      : null;
 
   return {
     status: "estimate",
     currency: "RUB",
     deliveryMethod,
-    discountPercent: DISCOUNT_PERCENT,
+    discountPercent,
     items: lines,
     subtotalKop,
     discountTotalKop,

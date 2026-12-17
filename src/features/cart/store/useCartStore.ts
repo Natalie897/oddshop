@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 
 import type { CartItem } from '../../../types/cart'
 import type { Product, ProductVariant } from '../../../types/product'
+import { getDiscountedPriceRub } from '../../../utils/pricing'
 
 interface CartStore {
   items: CartItem[]
@@ -285,7 +286,11 @@ export const useCartStore = create<CartStore>()(
 export const selectCartTotal = (state: CartStore): number =>
   state.items.reduce(
     (total, item) =>
-      total + (item.product.price ?? 0) * item.quantity,
+      total +
+        (getDiscountedPriceRub(
+          item.product.price,
+          item.product.discountPercent,
+        ) ?? 0) * item.quantity,
     0
   )
 

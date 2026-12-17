@@ -29,6 +29,7 @@ adminRouter.post('/products', async (req, res) => {
       category: data.category,
       sku: data.sku,
       active: data.active,
+      discountPercent: data.discountPercent,
       images: { create: data.images.map((url, position) => ({ url, position })) },
       variants: { create: data.variants },
     },

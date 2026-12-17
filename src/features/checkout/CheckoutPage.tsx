@@ -25,6 +25,7 @@ import type {
   CreateOrderRequestPayload,
 } from './api/orderRequests'
 import type { TelegramRequestLine } from './telegram'
+import { getDiscountedPriceRub } from '../../utils/pricing'
 
 const INTENT_STORAGE_KEY = 'odd-checkout-intent-v1'
 const RECEIPT_STORAGE_KEY = 'odd-checkout-receipt-v1'
@@ -668,11 +669,32 @@ async function submitTelegramRequest() {
                         {!item.size || item.size === 'ONE SIZE' ? t('ONE SIZE', 'ЕДИНЫЙ РАЗМЕР') : item.size} · {t('QTY', 'КОЛ-ВО')} {item.quantity}
                       </p>
                     </div>
-                    <p className="whitespace-nowrap font-bold">
-                      {item.product.price !== null
-                        ? formatRub(item.product.price * item.quantity * 100)
-                        : t('TBC', 'УТОЧНЯЕТСЯ')}
-                    </p>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      {item.product.discountPercent > 0 && (
+                        <span className="text-neutral-400 line-through">
+                          {item.product.price === null
+                            ? null
+                            : formatRub(item.product.price * item.quantity * 100)}
+                        </span>
+                      )}
+
+                      <span className="font-bold text-white">
+                        {formatRub(
+                          Math.round(
+                            (getDiscountedPriceRub(
+                              item.product.price,
+                              item.product.discountPercent
+                            ) ?? 0) * item.quantity * 100
+                          )
+                        )}
+                      </span>
+
+                      {item.product.price !== null && item.product.discountPercent > 0 && (
+                        <span className="text-[12px] text-neutral-300">
+                          −{item.product.discountPercent}%
+                        </span>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -691,7 +713,11 @@ async function submitTelegramRequest() {
                     <dd>{formatRub(displayedQuote.subtotalKop)}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-neutral-400">{t('DISCOUNT (15%)', 'СКИДКА')}</dt>
+                    <dt>
+                      {displayedQuote.discountPercent === null
+                        ? t('DISCOUNT', 'СКИДКА')
+                        : `${t('DISCOUNT', 'СКИДКА')} (${displayedQuote.discountPercent}%)`}
+                    </dt>
                     <dd>-{formatRub(displayedQuote.discountTotalKop)}</dd>
                   </div>
                   <div className="flex justify-between gap-4">

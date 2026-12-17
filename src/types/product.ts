@@ -11,6 +11,7 @@ export interface Product {
   id: string
   name: string
   price: number | null
+  discountPercent: number
   images: string[]
   description?: string
   category?: string

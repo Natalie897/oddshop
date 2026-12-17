@@ -42,6 +42,7 @@ ordersQuoteRouter.post("/quote", async (req, res, next) => {
       name: variant.product.name,
       size: variant.size,
       priceRub: variant.priceRub,
+      discountPercent: variant.product.discountPercent,
       stock: variant.stock,
     }));
 
