@@ -37,7 +37,14 @@ export function ProductCard({
         className="block w-full cursor-pointer text-center"
         aria-label={t(`View ${productName(product, language)}`, `Посмотреть ${productName(product, language)}`)}
       >
-        <div className="flex aspect-[450/458] w-full items-center justify-center overflow-hidden bg-white">
+        <div className="relative flex aspect-[450/458] w-full items-center justify-center overflow-hidden bg-white">
+          {(product.variants
+            ? !product.variants.some(variant => variant.stock > 0)
+            : product.inStock === false) && (
+            <span className="absolute left-2 top-2 z-10 bg-black px-3 py-1.5 font-['Barlow_Condensed'] text-[13px] font-bold uppercase tracking-wide text-white">
+              SOLD OUT
+            </span>
+          )}
           <img
             src={image}
             alt={productName(product, language)}

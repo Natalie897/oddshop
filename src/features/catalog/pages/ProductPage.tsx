@@ -203,7 +203,14 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
           disabled={!canAddToBag}
           className="min-h-[52px] w-full cursor-pointer bg-white px-5 py-4 text-[17px] font-bold uppercase text-black transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {addedToBag ? t('ADDED TO BAG ✓', 'ДОБАВЛЕНО ✓') : t('ADD TO BAG', 'В КОРЗИНУ')}
+          {(product.variants
+            ? !product.variants.some(variant => variant.stock > 0)
+            : product.inStock === false) ||
+          (selectedVariant && selectedVariant.stock <= 0)
+            ? 'SOLD OUT'
+            : addedToBag
+              ? t('ADDED TO BAG ✓', 'ДОБАВЛЕНО ✓')
+              : t('ADD TO BAG', 'В КОРЗИНУ')}
         </button>
 
         <button
@@ -212,7 +219,12 @@ export function ProductPage({ product, onBack }: ProductPageProps) {
           disabled={!canAddToBag}
           className="min-h-[52px] w-full cursor-pointer border border-white bg-black px-5 py-4 text-[17px] font-bold uppercase text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {t("BUY NOW", "КУПИТЬ СЕЙЧАС")}
+          {(product.variants
+            ? !product.variants.some(variant => variant.stock > 0)
+            : product.inStock === false) ||
+          (selectedVariant && selectedVariant.stock <= 0)
+            ? 'SOLD OUT'
+            : t("BUY NOW", "КУПИТЬ СЕЙЧАС")}
         </button>
       </div>
 

@@ -56,16 +56,6 @@ export default function Footer({
             ODD MOSCOW
           </div>
 
-          <p
-            className={
-              'mt-3 text-[12px] font-medium uppercase tracking-wide ' +
-              (isDark
-                ? 'text-neutral-400'
-                : 'text-neutral-600')
-            }
-          >
-            {t("WEAR WHAT MOVES YOU.", "НОСИ ТО, ЧТО ДВИГАЕТ ТЕБЯ.")}
-          </p>
         </div>
 
         {/* NAVIGATION AND SOCIALS */}
