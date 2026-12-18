@@ -15,12 +15,12 @@ export default function ShippingReturnsPage() {
         {
           heading: '01 / ДОСТАВКА',
           body:
-            'Способы доставки, доступные регионы, сроки и стоимость будут указаны до подтверждения заказа. Приём заказов на сайте пока не запущен.',
+            'Доставка по России осуществляется через СДЭК и Яндекс Доставку. Стоимость отображается при оформлении заказа. Адрес, сроки и детали доставки согласовываются с продавцом в Telegram.',
         },
         {
           heading: '02 / ОТСЛЕЖИВАНИЕ',
           body:
-            'После запуска продаж покупателю будет предоставляться информация о подтверждении заказа и доступных способах отслеживания доставки.',
+            'Информацию о статусе заказа и способах отслеживания доставки можно уточнить у продавца в Telegram.',
         },
         {
           heading: '03 / ВОЗВРАТ ТОВАРА',
@@ -47,12 +47,12 @@ export default function ShippingReturnsPage() {
         {
           heading: '01 / SHIPPING',
           body:
-            'Delivery methods, destinations, estimated delivery times and costs will be provided before order confirmation. Online checkout is not yet available.',
+            'We deliver within Russia through CDEK and Yandex Delivery. Shipping costs are displayed at checkout. Delivery address, timing and other details are agreed with the seller in Telegram.',
         },
         {
           heading: '02 / TRACKING',
           body:
-            'Once sales begin, customers will receive order confirmation and available delivery tracking information.',
+            'Contact our seller in Telegram for order status and available delivery tracking information.',
         },
         {
           heading: '03 / RETURNS',
@@ -95,8 +95,8 @@ export default function ShippingReturnsPage() {
 
         <div className="mt-10 border border-neutral-600 px-5 py-4 text-sm leading-6 text-neutral-300">
           {ru
-            ? 'ПРОЕКТ ДОКУМЕНТА. Продажи пока не запущены. Контакты и условия доставки необходимо уточнить до приёма заказов.'
-            : 'DRAFT DOCUMENT. Sales are not yet open. Contact details and delivery terms must be confirmed before orders are accepted.'}
+            ? 'ПРОЕКТ ДОКУМЕНТА. Реквизиты продавца и окончательные условия доставки и возврата уточняются.'
+            : 'DRAFT DOCUMENT. Seller details and final shipping and return terms are pending confirmation.'}
         </div>
 
         <div className="mt-14 space-y-12">

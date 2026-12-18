@@ -20,17 +20,17 @@ const questions = [
   {
     question: 'HOW DO I PLACE AN ORDER?',
     answer:
-      'We are preparing checkout through Telegram. Ordering will become available when the checkout process is ready.',
+      'Add items to your bag, proceed to checkout and choose a delivery method. After placing your order, open Telegram and send the prepared message to our seller to confirm availability and discuss payment and delivery.',
   },
   {
     question: 'HOW MUCH DOES SHIPPING COST?',
     answer:
-      'Shipping methods and costs will be announced before checkout opens.',
+      'Delivery is available through CDEK and Yandex Delivery. The shipping cost is displayed at checkout. Delivery details are agreed with the seller.',
   },
   {
     question: 'CAN I RETURN OR EXCHANGE AN ITEM?',
     answer:
-      'Return and exchange conditions will be published in our SHIPPING & RETURNS section before launch.',
+      'Please see the SHIPPING & RETURNS section for information about your return rights. Contact our seller to discuss the return procedure.',
   },
 ]
 
@@ -38,9 +38,9 @@ const ruQuestions = [
   ['КАК ВЫБРАТЬ РАЗМЕР?', 'Для футболок выберите размер в карточке товара. Кепки представлены в едином размере.'],
   ['ГДЕ ПОСМОТРЕТЬ ЦЕНЫ?', 'Актуальные цены указаны в каталоге и на страницах товаров.'],
   ['МОЖНО ЛИ ИЗМЕНИТЬ КОРЗИНУ?', 'Да. Количество товаров можно изменить или удалить товар из корзины.'],
-  ['КАК ОФОРМИТЬ ЗАКАЗ?', 'Мы готовим оформление через Telegram. Заказы станут доступны после подключения процесса оформления.'],
-  ['СКОЛЬКО СТОИТ ДОСТАВКА?', 'Способы и стоимость доставки будут объявлены до запуска продаж.'],
-  ['МОЖНО ЛИ ВЕРНУТЬ ТОВАР?', 'Условия возврата и обмена появятся в разделе «Доставка и возврат» до запуска заказов.'],
+  ['КАК ОФОРМИТЬ ЗАКАЗ?', 'Добавьте товары в корзину, перейдите к оформлению заказа и выберите способ доставки. После оформления перейдите в Telegram и отправьте готовое сообщение продавцу для подтверждения наличия, согласования оплаты и доставки.'],
+  ['СКОЛЬКО СТОИТ ДОСТАВКА?', 'Доставка осуществляется через СДЭК и Яндекс Доставку. Стоимость отображается при оформлении заказа. Детали доставки согласовываются с продавцом.'],
+  ['МОЖНО ЛИ ВЕРНУТЬ ТОВАР?', 'Информация о правах покупателя при возврате товара находится в разделе «Доставка и возврат». Для согласования порядка возврата свяжитесь с продавцом.'],
 ]
 
 export default function FaqPage() {

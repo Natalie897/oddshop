@@ -781,6 +781,33 @@ async function submitTelegramRequest() {
                 </p>
               )}
 
+              <div className="mt-6 space-y-3 text-sm leading-relaxed text-neutral-300">
+                <p>
+                  {t(
+                    'Before placing your order, please review our legal documents.',
+                    'Перед оформлением заказа ознакомьтесь с нашими документами.'
+                  )}
+                </p>
+                <div className="flex flex-col items-start gap-2">
+                  <Link
+                    to="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4 hover:text-white"
+                  >
+                    {t('Privacy policy', 'Политика конфиденциальности')}
+                  </Link>
+                  <Link
+                    to="/offer"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4 hover:text-white"
+                  >
+                    {t('Public offer', 'Публичная оферта')}
+                  </Link>
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
