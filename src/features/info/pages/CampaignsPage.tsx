@@ -142,7 +142,7 @@ export function CampaignsPage() {
             'md:text-6xl'
           }
         >
-          {t("CAMPAIGNS", "КАМПАНИИ")}
+          {t("CAMPAIGNS", "CAMPAIGNS")}
         </h1>
       </section>
 

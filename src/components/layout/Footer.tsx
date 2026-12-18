@@ -91,7 +91,7 @@ export default function Footer({
             className={linkClass}
             onClick={scrollToTop}
           >
-            {t("CAMPAIGNS", "КАМПАНИИ")}
+            {t("CAMPAIGNS", "CAMPAIGNS")}
           </Link>
 
           <Link

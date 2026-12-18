@@ -225,12 +225,12 @@ export default function MobileMenu({
             <div className="flex flex-col gap-5">
               {shopSections.map((section) => (
                 <button
-                  key={({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'КАМПАНИИ'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
+                  key={({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'CAMPAIGNS'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
                   type="button"
                   onClick={() => selectSection(section)}
                   className="w-full text-left font-['Barlow_Condensed'] text-[32px] font-black uppercase leading-none tracking-tight transition-opacity hover:opacity-50"
                 >
-                  {({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'КАМПАНИИ'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
+                  {({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'CAMPAIGNS'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
                 </button>
               ))}
             </div>
@@ -244,12 +244,12 @@ export default function MobileMenu({
             <div className="flex flex-col gap-5">
               {infoSections.map((section) => (
                 <button
-                  key={({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'КАМПАНИИ'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
+                  key={({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'CAMPAIGNS'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
                   type="button"
                   onClick={() => selectSection(section)}
                   className="w-full text-left font-['Barlow_Condensed'] text-[19px] font-bold uppercase transition-opacity hover:opacity-50"
                 >
-                  {({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'КАМПАНИИ'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
+                  {({ 'ALL PRODUCTS': t('ALL PRODUCTS', 'ВСЕ ТОВАРЫ'), 'T-SHIRTS': t('T-SHIRTS', 'ФУТБОЛКИ'), 'CAPS': t('CAPS', 'КЕПКИ'), 'BAGS': t('BAGS', 'СУМКИ'), 'CAMPAIGNS': t('CAMPAIGNS', 'CAMPAIGNS'), 'FAQ': 'FAQ', 'SHIPPING & RETURNS': t('SHIPPING & RETURNS', 'ДОСТАВКА И ВОЗВРАТ') } as Record<string, string>)[section] ?? section}
                 </button>
               ))}
             </div>

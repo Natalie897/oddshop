@@ -70,6 +70,7 @@ body,
   font-style: normal;
   font-weight: 400;
   font-display: swap;
+  size-adjust: 95%;
   src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-400-normal.woff2') format('woff2');
   unicode-range: U+0400-052F, U+2116;
 }
@@ -79,6 +80,7 @@ body,
   font-style: normal;
   font-weight: 500;
   font-display: swap;
+  size-adjust: 95%;
   src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-500-normal.woff2') format('woff2');
   unicode-range: U+0400-052F, U+2116;
 }
@@ -88,6 +90,7 @@ body,
   font-style: normal;
   font-weight: 600;
   font-display: swap;
+  size-adjust: 95%;
   src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-600-normal.woff2') format('woff2');
   unicode-range: U+0400-052F, U+2116;
 }
@@ -97,6 +100,7 @@ body,
   font-style: normal;
   font-weight: 700;
   font-display: swap;
+  size-adjust: 95%;
   src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-700-normal.woff2') format('woff2');
   unicode-range: U+0400-052F, U+2116;
 }
@@ -106,6 +110,7 @@ body,
   font-style: normal;
   font-weight: 800;
   font-display: swap;
+  size-adjust: 95%;
   src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-800-normal.woff2') format('woff2');
   unicode-range: U+0400-052F, U+2116;
 }
@@ -115,6 +120,7 @@ body,
   font-style: normal;
   font-weight: 900;
   font-display: swap;
+  size-adjust: 95%;
   src: url('@fontsource/roboto-condensed/files/roboto-condensed-cyrillic-900-normal.woff2') format('woff2');
   unicode-range: U+0400-052F, U+2116;
 }
